@@ -7,6 +7,22 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-10, round 36: About tab
+
+Owner's request: a simple About page with the credits, "by wootbeer" and a
+link to their GitHub.
+
+`src/main/about.cpp` (`btx::config::add_about_tab`, registered after the
+Mods tab): a scrolling page with the name and version, "By wootbeer" with
+**GitHub** (github.com/wootbeer) and **Project Page** (the repository)
+buttons that open the browser (`SDL_OpenURL`), the credits from README.md
+plus the bundled fonts, and a note that this is an unofficial fan project
+needing the player's own copy of the game.
+
+New container: the submodules and the Linux build libraries were set up
+again; the ROM isn't here, so the game can't be linked or run. about.cpp
+and main.cpp compile; the page hasn't been seen on screen yet.
+
 ## 2026-11-22, round 35: Restart reads the program's path at startup
 
 From the warecomp port of Restart (via snprecomp): spawning

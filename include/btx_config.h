@@ -2,6 +2,7 @@
 #define __BTX_CONFIG_H__
 
 #include <cstdint>
+#include <string>
 
 #include "librecomp/config.hpp"
 
@@ -25,6 +26,10 @@ namespace btx::config {
     // (src/game/view_distance.cpp). Call between
     // recompui::config::create_graphics_tab() and recompui::config::finalize().
     void add_graphics_options(recomp::config::Config& graphics);
+
+    // The About tab (src/main/about.cpp): the version, the author and the
+    // credits. Call after the other tabs, before recompui::config::finalize().
+    void add_about_tab(const std::string& version);
 
     Accessory get_accessory(int port);
     bool get_local_multiplayer();

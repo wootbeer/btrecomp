@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- About tab in the menu with the version, credits and a link to the
+  author's GitHub
+
 ## [0.1.5 (11-22-2026)]
 
 ### Added

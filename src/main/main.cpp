@@ -500,6 +500,7 @@ int main(int argc, char** argv) {
     recompui::config::create_sound_tab();
     btx::cheats::add_cheats_tabs();
     recompui::config::create_mods_tab();
+    btx::config::add_about_tab(version_string);
     recompui::config::finalize();
 
     // Settings from the command line, saved as if changed in the menu.
