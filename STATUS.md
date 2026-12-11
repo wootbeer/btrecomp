@@ -7,6 +7,26 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-11, round 37: DS4Windows no longer crashes the game on launch
+
+From trwrecomp (PaxDino's issue 7): on Windows, with DS4Windows running and
+HidHide not hiding the real PS4/PS5 controller, the game closed on launch.
+SDL's HIDAPI PlayStation driver opened the controller DS4Windows already
+held; setting `SDL_JOYSTICK_HIDAPI_PS4=0` and `..._PS5=0` fixed it for the
+reporter.
+
+`avoid_ds4windows_conflict()` (`src/main/main.cpp`, Windows only), called
+in `create_gfx` just before `SDL_Init`: if `DS4Windows.exe` is running
+(`CreateToolhelp32Snapshot`), both hints are set to 0 for this run and a
+line is logged. Without DS4Windows the HIDAPI driver stays (rumble, gyro,
+light bar); environment variables still override the hints.
+
+The same report's second point, stdout and stderr redirected to one log
+file overwriting each other, doesn't apply: this port doesn't redirect
+them to a file (only to the console, for `--help`).
+
+Linux compiles (the new code is Windows only); not built on Windows here.
+
 ## 2026-12-10, round 36: About tab
 
 Owner's request: a simple About page with the credits, "by wootbeer" and a

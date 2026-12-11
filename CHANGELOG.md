@@ -6,6 +6,11 @@
 - About tab in the menu with the version, credits and a link to the
   author's GitHub
 
+### Fixed
+- The game could close on launch on Windows with DS4Windows running (a PS4
+  or PS5 controller seen twice). With DS4Windows running, the game now
+  leaves the controller to it
+
 ## [0.1.5 (11-22-2026)]
 
 ### Added
