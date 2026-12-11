@@ -39,8 +39,6 @@ Released up to 0.1.5; see CHANGELOG.md for what each version added.
 
 ## Next
 
-- Add to Steam artwork: pick a square cover and a wide banner on
-  SteamGridDB (`kArtUrls` in `src/main/steam_shortcut.cpp`).
 - Widescreen for the 4-player quadrants (off-centre projections per
   quadrant, the culling, scissors and each player's HUD moved).
 - Keep playing through the campaign and fix what turns up.

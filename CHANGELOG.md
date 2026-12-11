@@ -6,8 +6,8 @@
 - About tab in the menu with the version, credits and a link to the
   author's GitHub
 - Add to Steam in the launcher, like in Global Assault: adds the game to
-  your Steam library as a non-Steam game (Steam is closed first if it's
-  running)
+  your Steam library as a non-Steam game, with its artwork (Steam is
+  closed first if it's running)
 - Graphics API option on the Graphics tab (Auto, D3D12 or Vulkan). Try
   Vulkan if the game crashes or shows nothing with D3D12
 - F1 and F10 open and close the menu like Escape, and F2 opens it on the

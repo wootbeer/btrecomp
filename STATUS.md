@@ -18,9 +18,12 @@ their frontend patches and STATUS):
   - **Add to Steam** in the launcher (`src/main/steam_shortcut.cpp`,
     `include/btx_steam.h`, the sequel's round 206 unchanged but for the
     names). The launcher is now ours (`launcher_init`): the frontend's
-    entries with Add to Steam before Exit. No artwork yet: `kArtUrls` are
-    empty until the owner picks a square cover and a wide banner on
-    SteamGridDB. Tested with a fake Steam folder holding another game's
+    entries with Add to Steam before Exit. Artwork: the owner's two
+    SteamGridDB picks (full-size grid files of the thumbnails sent), a
+    square cover (1024 x 1024 PNG) and the N64 box art beside a Nintendo 64
+    panel (460 x 215 JPEG, so scaled up for the 920 x 430 capsule and the
+    1920 x 620 hero, which pads it with a blurred copy). Tested from the
+    fake Steam folder: all three pieces written at Steam's sizes. Tested with a fake Steam folder holding another game's
     shortcut: kept; ours added, then updated on a second run with no
     duplicate; the old file kept as `shortcuts.vdf.btx-backup`.
   - **Graphics API option** (`lib-patches/RecompFrontend/0006`, the

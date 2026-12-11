@@ -44,11 +44,10 @@ namespace {
     // into their Steam folder: none of it is part of this project. Each of
     // Steam's pieces is made from one of them at its own size (see compose())
     // and saved in config/grid/ as <app ID><suffix>.jpg. An empty one is
-    // skipped (Steam shows its plain placeholder there). None chosen yet for
-    // BattleTanx: the owner picks them, as for the sequel's port.
+    // skipped (Steam shows its plain placeholder there). Chosen by the owner.
     const char* const kArtUrls[] = {
-        "", // square cover, 1024x1024
-        "", // wide, 920x430
+        "https://cdn2.steamgriddb.com/grid/702122e6dedfd5ac99c6e1762c4a8c72.png", // square cover, 1024x1024
+        "https://cdn2.steamgriddb.com/grid/c4c281312c045f15e0d829e88870f809.jpg", // wide, 460x215 (scaled up)
     };
     struct ArtPiece {
         const char* suffix;
