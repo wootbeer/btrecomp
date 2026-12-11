@@ -7,6 +7,13 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-11: 0.1.6
+
+Release 0.1.6: rounds 35-38 (Restart reads the program's path at startup;
+the About tab; DS4Windows no longer crashes the game on launch; the gap
+check: Add to Steam with artwork, the Graphics API option, F1/F10/F2 menu
+keys, and cleanup). Confirmed by the owner on Windows.
+
 ## 2026-12-11, round 38: gap check against the other ports; cleanup
 
 Owner: a quick gap check, especially for the added features, and cleanup,

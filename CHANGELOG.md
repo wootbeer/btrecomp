@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.6 (12-11-2026)]
 
 ### Added
 - About tab in the menu with the version, credits and a link to the
@@ -19,6 +19,7 @@
   leaves the controller to it
 - A ROM path with accented letters given with `--rom` on Windows is read
   correctly
+- Restart on Linux works even if the game's file was replaced while it ran
 
 ## [0.1.5 (11-22-2026)]
 

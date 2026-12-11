@@ -9,7 +9,7 @@ and leave the game's own behaviour, look and balance alone.
 
 ## Working
 
-Released up to 0.1.5; see CHANGELOG.md for what each version added.
+Released up to 0.1.6; see CHANGELOG.md for what each version added.
 
 - **The game**: menus, the campaign, Controller Pak saves, and local
   multiplayer for up to 4 players (4-player matches tested several rounds
