@@ -7,6 +7,49 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-11, round 38: gap check against the other ports; cleanup
+
+Owner: a quick gap check, especially for the added features, and cleanup,
+to make the next update worth more.
+
+**Compared with the sequel's port and snprecomp** (README feature lists,
+their frontend patches and STATUS):
+- Ported:
+  - **Add to Steam** in the launcher (`src/main/steam_shortcut.cpp`,
+    `include/btx_steam.h`, the sequel's round 206 unchanged but for the
+    names). The launcher is now ours (`launcher_init`): the frontend's
+    entries with Add to Steam before Exit. No artwork yet: `kArtUrls` are
+    empty until the owner picks a square cover and a wide banner on
+    SteamGridDB. Tested with a fake Steam folder holding another game's
+    shortcut: kept; ours added, then updated on a second run with no
+    duplicate; the old file kept as `shortcuts.vdf.btx-backup`.
+  - **Graphics API option** (`lib-patches/RecompFrontend/0006`, the
+    sequel's 0016): the frontend's hidden option shown.
+  - **Menu keys** (`0007`-`0009`, the sequel's 0018-0020): F1 and F10 open
+    and close the menu like Escape, F2 opens it on the hotkey tab (Cheats,
+    set in `cheats_config.cpp`), F1 after F2 keeps that tab. All four apply
+    in order after our 0001-0005.
+- Not needed or not ported: Steady Distant Scenery (the sequel's blinking
+  buildings; here the game drops almost no scenery and the fog-line
+  flicker was RT64's depth clip, round 28); netplay and its frontend
+  patches (0017, 0021); Lossless Scaling frame generation; sound packs;
+  separate music and effects volume (snprecomp); 4-player widescreen
+  (bigger work, listed in PROGRESS.md).
+
+**Cleanup:**
+- No warnings left in our own code: unused hook parameters in
+  `view_distance.cpp`; `std::filesystem::u8path` (deprecated) in
+  `command_line.cpp` replaced by the narrow path constructor, which on
+  Windows also reads the system code page argv is in (a non-ASCII `--rom`
+  path was misread as UTF-8).
+- PROGRESS.md rewritten for where the port stands; BUILDING.md's x64 note
+  has the link error the owner hit and the `Launch-VsDevShell` fix; README
+  and comments in `main.cpp` updated.
+
+Checked here: the configure applies all nine frontend patches; the
+frontend library and every file in `src/` compile. The game itself can't be
+linked here (no ROM in this container).
+
 ## 2026-12-11, round 37: DS4Windows no longer crashes the game on launch
 
 From trwrecomp (PaxDino's issue 7): on Windows, with DS4Windows running and

@@ -170,10 +170,15 @@ A CMake preset is included as well: `cmake --preset linux-release` then
 
 **Windows shell.** The build must use the x64 toolchain. A Developer
 PowerShell or "Developer Command Prompt" can default to x86, which fails
-late with `lld-link: undefined symbol: mainCRTStartup`. Check with
-`$env:LIB` (PowerShell) or `echo %LIB%` (cmd): it must contain `\x64`
-paths, not `\x86`. If not, open "x64 Native Tools Command Prompt for VS
-2022" instead (in cmd, use `set "BTX_CLANGCL=..."` and `%BTX_CLANGCL%`).
+late with `lld-link: undefined symbol: mainCRTStartup` or `msvcrt.lib(...):
+machine type x86 conflicts with x64`. Check with `$env:LIB` (PowerShell) or
+`echo %LIB%` (cmd): it must contain `\x64` paths, not `\x86`. If not, switch
+the PowerShell window to x64 and build again:
+```powershell
+& "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64
+```
+or open "x64 Native Tools Command Prompt for VS 2022" instead (in cmd, use
+`set "BTX_CLANGCL=..."` and `%BTX_CLANGCL%`).
 
 **Which clang-cl.** Visual Studio ships a 32-bit-hosted `clang-cl.exe` in
 `VC\Tools\Llvm\bin\` and a 64-bit one in `VC\Tools\Llvm\x64\bin\`. Pass the

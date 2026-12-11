@@ -5,11 +5,20 @@
 ### Added
 - About tab in the menu with the version, credits and a link to the
   author's GitHub
+- Add to Steam in the launcher, like in Global Assault: adds the game to
+  your Steam library as a non-Steam game (Steam is closed first if it's
+  running)
+- Graphics API option on the Graphics tab (Auto, D3D12 or Vulkan). Try
+  Vulkan if the game crashes or shows nothing with D3D12
+- F1 and F10 open and close the menu like Escape, and F2 opens it on the
+  Cheats tab
 
 ### Fixed
 - The game could close on launch on Windows with DS4Windows running (a PS4
   or PS5 controller seen twice). With DS4Windows running, the game now
   leaves the controller to it
+- A ROM path with accented letters given with `--rom` on Windows is read
+  correctly
 
 ## [0.1.5 (11-22-2026)]
 

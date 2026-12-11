@@ -279,7 +279,9 @@ btx::cli::Options btx::cli::parse(int argc, char** argv) {
         else if (key == "rom" || key == "data_dir") {
             auto value = inline_value ? inline_value : next_value(i, "--" + name);
             if (value) {
-                (key == "rom" ? options.rom : options.data_dir) = std::filesystem::u8path(*value);
+                // argv is in the system's code page on Windows (UTF-8 on Linux),
+                // which the narrow path constructor converts from.
+                (key == "rom" ? options.rom : options.data_dir) = std::filesystem::path(*value);
             }
         }
         else if (key == "game" || key == "game_mode") {

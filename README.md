@@ -22,6 +22,9 @@ included.** You need your own dump of the game to build or play this.
 - Optional CRT, Scanlines and LCD screen filters, and bloom.
 - Experimental Fog and Draw Distance options to see farther.
 - Portable by default, and command-line options for nearly every setting.
+- Add to Steam from the launcher, Restart in the menu, and F1/F2 menu
+  keys (F2 opens the Cheats tab).
+- Choice of graphics API (D3D12 or Vulkan) on Windows.
 - Keyboard, mouse and controller support, all remappable. Fire (Z) is on
   the right trigger and left mouse button by default. Mouse Stick (General
   tab) turns the tank with the mouse.

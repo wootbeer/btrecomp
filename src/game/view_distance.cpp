@@ -43,7 +43,7 @@ void btx::set_draw_distance(int level) {
 }
 
 // func_8007DC5C before 0x8007E0BC: $v1 is the fog word about to be stored.
-extern "C" void btx_fog_word(uint8_t* rdram, recomp_context* ctx) {
+extern "C" void btx_fog_word(uint8_t* /*rdram*/, recomp_context* ctx) {
     if (!fog_enabled.load()) {
         ctx->r3 = 0; // gSPFogFactor(0, 0)
     }
@@ -88,7 +88,7 @@ namespace {
 
 // func_800A1170 before 0x800A126C: $v0 is the draw distance, about to be
 // squared for the target range.
-extern "C" void btx_target_range_distance(uint8_t* rdram, recomp_context* ctx) {
+extern "C" void btx_target_range_distance(uint8_t* /*rdram*/, recomp_context* ctx) {
     if (game_draw_distance > 0) {
         ctx->r2 = (gpr)game_draw_distance;
     }
@@ -96,7 +96,7 @@ extern "C" void btx_target_range_distance(uint8_t* rdram, recomp_context* ctx) {
 
 // func_800DDC68 before 0x800DDC78: $f2 holds the draw distance as an int,
 // about to be converted for the range.
-extern "C" void btx_fire_range_distance(uint8_t* rdram, recomp_context* ctx) {
+extern "C" void btx_fire_range_distance(uint8_t* /*rdram*/, recomp_context* ctx) {
     if (game_draw_distance > 0) {
         ctx->f2.u32l = (uint32_t)game_draw_distance;
     }
@@ -131,7 +131,7 @@ extern "C" void btx_level_draw_distance(uint8_t* rdram, recomp_context* ctx) {
 // start stores both, so a farther setting moved the culling but kept the
 // last far plane, and the fog with it (round 30). Clearing the copy makes
 // the next frame rebuild the projections with the new distance.
-extern "C" void btx_level_draw_distance_stored(uint8_t* rdram, recomp_context* ctx) {
+extern "C" void btx_level_draw_distance_stored(uint8_t* rdram, recomp_context* /*ctx*/) {
     if (distance_level.load() > 0) {
         MEM_W(0, (gpr)(int32_t)0x801C9178) = 0;
     }
@@ -155,19 +155,19 @@ namespace {
 }
 
 // func_800805DC's entry: the frame's draw queue is emptied.
-extern "C" void btx_draw_queue_frame(uint8_t* rdram, recomp_context* ctx) {
+extern "C" void btx_draw_queue_frame(uint8_t* /*rdram*/, recomp_context* /*ctx*/) {
     extended_frame = distance_level.load() > 0;
 }
 
 // func_80080728 before 0x80080890 `beq $a1, $v0`: $v0 is the item limit,
 // compared with the count in $a1.
-extern "C" void btx_draw_item_limit(uint8_t* rdram, recomp_context* ctx) {
+extern "C" void btx_draw_item_limit(uint8_t* /*rdram*/, recomp_context* ctx) {
     ctx->r2 = extended_frame ? kNewItemLimit : kOldItemLimit;
 }
 
 // func_80080728 before 0x800808BC `addu $v1, $v1, $a0`: $a0 is the item pool,
 // $v1 the new item's offset in it.
-extern "C" void btx_draw_item_pool(uint8_t* rdram, recomp_context* ctx) {
+extern "C" void btx_draw_item_pool(uint8_t* /*rdram*/, recomp_context* ctx) {
     if (extended_frame) {
         ctx->r4 = (gpr)(int32_t)kNewItemPool;
     }

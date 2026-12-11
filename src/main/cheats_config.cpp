@@ -25,6 +25,8 @@ namespace {
 void btx::cheats::add_cheats_tabs() {
     recompui::config::create_config_tab("Cheats", cheats_id, false);
     recompui::config::create_config_tab("Hacks", hacks_id, false);
+    // F2 opens the menu on the Cheats tab (lib-patches/RecompFrontend/0008).
+    recompui::config::set_hotkey_tab(cheats_id);
     const std::vector<Cheat>& all = list();
     for (size_t i = 0; i < all.size(); i++) {
         const Cheat& cheat = all[i];

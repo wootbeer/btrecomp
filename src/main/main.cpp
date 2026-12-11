@@ -7,14 +7,17 @@
 // RecompFrontend loads itself), each with its license in assets/, and our
 // own icons (tools/make_icons.py).
 //
-// Not done yet: no mod/texture-pack content types and no launcher menu
-// customization (the library's default_launcher_init_callback runs).
+// The launcher menu is the frontend's, plus Add to Steam (launcher_init).
+// Not done yet: no mod/texture-pack content types.
 
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cinttypes>
 #include <mutex>
+#include <optional>
+#include <thread>
+#include <atomic>
 #include <vector>
 #include <filesystem>
 #include <exception>
@@ -43,6 +46,7 @@
 #include "recompui/renderer.h"
 #include "recompui/config.h"
 #include "util/file.h"
+#include "base/ui_launcher.h"
 
 #include "recompinput/input_state.h"
 #include "recompinput/input_events.h"
@@ -56,6 +60,7 @@
 #include "btx_cheats.h"
 #include "btx_command_line.h"
 #include "btx_restart.h"
+#include "btx_steam.h"
 #include "btx_config.h"
 
 #if defined(BTX_HAS_APP_ICON)
@@ -374,8 +379,8 @@ static std::string get_game_thread_name(const OSThread* t) {
 }
 
 // --- Game registration --------------------------------------------------
-// recompui's own default launcher menu (ui_launcher.cpp) reads this exact
-// global by name -- it must exist with this type for the link to succeed.
+// recompui's launcher (ui_launcher.cpp) reads this exact global by name --
+// it must exist with this type for the link to succeed.
 std::vector<recomp::GameEntry> supported_games = {
     {
         // XXH3_64 of the normalized big-endian .z64 (tools/normalize_rom.py),
@@ -460,6 +465,105 @@ static void find_assets_folder() {
 #endif
     if (!exe_dir.empty() && std::filesystem::is_directory(exe_dir / "assets", ec)) {
         std::filesystem::current_path(exe_dir, ec);
+    }
+}
+
+// Add to Steam (src/main/steam_shortcut.cpp, round 38, from the sequel's
+// port): it closes Steam first when it's running, which takes a few seconds,
+// so that runs on its own thread, and the launcher's update callback shows
+// the outcome.
+namespace {
+    enum class SteamJob { Idle, Running, Done };
+    std::atomic<SteamJob> steam_job{ SteamJob::Idle };
+    std::mutex steam_job_mutex;
+    btx::steam::Result steam_job_result;
+
+    void show_steam_result(const btx::steam::Result& result) {
+        if (!result.ok) {
+            recompui::open_info_prompt("Add to Steam", result.error, "OK", nullptr);
+            return;
+        }
+        recompui::open_choice_prompt(
+            "Add to Steam",
+            std::string(result.added ? "The game was added to your Steam library" : "The game's Steam shortcut was updated") +
+                " as a non-Steam game" + (result.art > 0 ? ", with its artwork" : "") + ". Open Steam now?",
+            "Open Steam", "Not now",
+            [] { btx::steam::open_steam(); }, nullptr,
+            recompui::ButtonStyle::Success, recompui::ButtonStyle::Tertiary, false);
+    }
+
+    void add_to_steam(btx::steam::Location location, bool close_first) {
+        steam_job = SteamJob::Running;
+        std::thread([location, close_first] {
+            btx::steam::Result result;
+            if (close_first && !btx::steam::close_steam_and_wait(20)) {
+                result.error = "Steam didn't close. Close it yourself (Steam > Exit) and try again.";
+            }
+            else {
+                result = btx::steam::add_shortcut(location);
+            }
+            {
+                std::lock_guard lock{ steam_job_mutex };
+                steam_job_result = result;
+            }
+            steam_job = SteamJob::Done;
+        }).detach();
+    }
+
+    void on_add_to_steam() {
+        if (steam_job != SteamJob::Idle) {
+            return;
+        }
+        if (btx::steam::started_from_steam()) {
+            recompui::open_info_prompt("Add to Steam", "The game was started from Steam, so it's in your library already.", "OK", nullptr);
+            return;
+        }
+        std::optional<btx::steam::Location> location = btx::steam::locate();
+        if (!location) {
+            recompui::open_info_prompt("Add to Steam", "Steam wasn't found on this computer.", "OK", nullptr);
+            return;
+        }
+        if (btx::steam::steam_running()) {
+            recompui::open_choice_prompt(
+                "Add to Steam",
+                "Steam has to be closed while the game is added (it rewrites its list of games when it exits). "
+                "Close Steam now? It can be opened again afterwards.",
+                "Close Steam", "Cancel",
+                [location] {
+                    recompui::open_notification("Add to Steam", "Closing Steam...");
+                    add_to_steam(*location, true);
+                }, nullptr,
+                recompui::ButtonStyle::Success, recompui::ButtonStyle::Tertiary, false);
+            return;
+        }
+        add_to_steam(*location, false);
+    }
+}
+
+// The launcher's menu: the frontend's usual entries, with Add to Steam
+// before Exit.
+static void launcher_init(recompui::LauncherMenu* menu) {
+    const recomp::GameEntry& game = supported_games[0];
+    recompui::GameOptionsMenu* options = menu->init_game_options_menu(
+        game.game_id, game.mod_game_id, game.display_name, game.thumbnail_bytes, recompui::GameOptionsMenuLayout::Center);
+    recompui::update_game_mod_id(game.mod_game_id);
+    options->add_start_game_or_load_rom_option();
+    options->add_setup_controls_option();
+    options->add_settings_option();
+    options->add_mods_option();
+    options->add_option("Add to Steam", on_add_to_steam);
+    options->add_exit_option();
+}
+
+static void launcher_update(recompui::LauncherMenu*) {
+    if (steam_job == SteamJob::Done) {
+        btx::steam::Result result;
+        {
+            std::lock_guard lock{ steam_job_mutex };
+            result = steam_job_result;
+        }
+        steam_job = SteamJob::Idle;
+        show_steam_result(result);
     }
 }
 
@@ -603,8 +707,8 @@ int main(int argc, char** argv) {
         .get_game_thread_name = get_game_thread_name,
     };
 
-    // recompui's own default launcher menu is used -- no
-    // register_launcher_init_callback call here (see file-level comment).
+    recompui::register_launcher_init_callback(launcher_init);
+    recompui::register_launcher_update_callback(launcher_update);
 
     // The runtime's own options: its --game (from --play) and --game-mode.
     std::vector<std::string> runtime_args = { argv[0] };

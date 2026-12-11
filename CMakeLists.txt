@@ -365,7 +365,8 @@ if (WIN32)
     if (EXISTS ${CMAKE_SOURCE_DIR}/icons/app.res)
         target_link_libraries(BattleTanxRecompiled PRIVATE ${CMAKE_SOURCE_DIR}/icons/app.res)
     endif()
-    target_link_libraries(BattleTanxRecompiled PRIVATE SDL2 Winmm.lib)
+    # Urlmon: Add to Steam downloads its artwork (src/main/steam_shortcut.cpp).
+    target_link_libraries(BattleTanxRecompiled PRIVATE SDL2 Winmm.lib Urlmon.lib)
 endif()
 
 if (APPLE)
