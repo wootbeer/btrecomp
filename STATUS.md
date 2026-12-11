@@ -41,7 +41,8 @@ needing the player's own copy of the game.
 
 New container: the submodules and the Linux build libraries were set up
 again; the ROM isn't here, so the game can't be linked or run. about.cpp
-and main.cpp compile; the page hasn't been seen on screen yet.
+and main.cpp compile. **Confirmed by the owner** on Windows (with round 37's
+build).
 
 ## 2026-11-22, round 35: Restart reads the program's path at startup
 
