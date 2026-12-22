@@ -7,6 +7,19 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-22, round 41: Android: performance hints (from warecomp)
+
+Owner: bring over Worms Armageddon's (warecomp) speed-up for slower phones. `src/game/perf.cpp`
+is warecomp's, called once per game frame from `btx_interp_frame_base`, with a 30 fps target
+(33.3 ms) instead of 60: Android's Performance Hint API (Android 13+, looked up at run time)
+covers the threads that used at least 2% of a core; where hint sessions fail, those threads are
+kept on the fastest cores. Every 10 s the log gets the frame rate, longest frame and busiest
+threads (tag `[BTX]`). Android only; nothing on PC.
+
+Checked: switched on for Linux temporarily, the log showed 24-29 fps on lavapipe (this sandbox's
+software GPU) and the busiest threads, so the hook runs once per game frame; the hints and fast
+cores can't be exercised here. Desktop and the debug APK build. Untested on a phone.
+
 ## 2026-12-22, round 40: Android: Samsung, Mali and other phone fixes from the other ports
 
 Owner: warecomp and snprecomp have Mali and Samsung fixes; make sure this port has them. Both

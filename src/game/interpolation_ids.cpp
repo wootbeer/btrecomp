@@ -428,6 +428,7 @@ extern "C" void btx_interp_auto(uint8_t* rdram, uint32_t head_field) {
 
 // src/game/marker_interp.cpp
 void btx_markers_new_frame();
+extern "C" void btx_perf_frame(); // src/game/perf.cpp (Android only)
 
 // src/game/cutscene_letterbox.cpp
 uint32_t btx_cutscene_letterbox(uint8_t* rdram, uint32_t clear_start, uint32_t head);
@@ -446,6 +447,7 @@ extern "C" void btx_interp_frame_base(uint8_t* rdram, recomp_context* ctx) {
     next_sprite_generation();
     next_pooled_generation();
     btx_markers_new_frame();
+    btx_perf_frame();
     for (bool& stopped : list_stopped) {
         stopped = false;
     }

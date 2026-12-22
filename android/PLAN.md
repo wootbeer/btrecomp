@@ -57,13 +57,15 @@ own):
 | RecompFrontend 0017 | new installs start at Original 2x, the game's frame rate and no MSAA | slow phones |
 
 The ones not marked Android change nothing where every pipeline compiles (PC included).
+`src/game/perf.cpp` (warecomp's, at 30 fps): Android performance hints for the threads each
+frame depends on, or the fastest cores where the phone takes no hints, and the frame rate and
+busiest threads in the log every 10 s.
 Crash reports (`src/main/crash_handler.cpp`, Sin and Punishment's) also catch aborts, which
 drivers raise when they give up, and list the host call stack.
 
 Not taken: RecompFrontend 0023 (the sequel's netplay text boxes), N64ModernRuntime 0001-0005
-(its netplay determinism), everything netplay; warecomp's `perf.cpp` (Android performance hints
-and fast cores, for phones that ran it in slow motion) and its Xbox controller mapping fix (this
-port doesn't load the community controller list), which can come over if BattleTanx needs them.
+(its netplay determinism), everything netplay; warecomp's Xbox controller mapping fix (this port doesn't
+load the community controller list).
 The Mali-G52 itself still can't draw the game (no descriptor indexing at all, which RT64 needs):
 the game says so and names the GPU.
 
