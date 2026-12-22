@@ -25,35 +25,47 @@ Android Gradle Plugin 9.3.2, Gradle 9.5.0, NDK r28c (28.2.13676358), SDK CMake 3
 builds `RelWithDebInfo`. SDL 2.32.10 and FreeType 2.13.3 built from source (SHA-256 pinned).
 App id `io.github.wootbeer.btrecomp`.
 
-## What came over from the sequel
+## Library patches from the other ports
 
-RT64, N64ModernRuntime and RecompFrontend are at the same commits in both projects, so the
-sequel's patches apply unchanged; they come after this project's own:
+RT64, N64ModernRuntime and RecompFrontend are at the same commits in this project, the sequel's
+and WarioWare's (warecomp), so their patches apply unchanged after this project's own. plume's
+series is warecomp's whole (it has the sequel's and Sin and Punishment's device fixes plus its
+own):
 
-| the sequel | here | what |
+| here | what | found on |
 | --- | --- | --- |
-| N64Recomp 0001 | N64Recomp 0001 | float-to-int conversions give x86's results on ARM64 (shots went through walls without it) |
-| plume 0001 | plume 0003 | Adreno: boundless descriptor pool sized to the layout |
-| plume 0002 | plume 0004 | new surface after the app was in the background |
-| plume 0006, 0007 | plume 0005, 0006 | pipelines that failed to compile aren't bound or used (Adreno 619, Galaxy S24) |
-| plume 0008 | plume 0007 | Adreno: read-only depth loaded, not LOAD_OP_NONE |
-| rt64 0002 | rt64 0012 | DXC by host; file_to_c / nfd from the parent project |
-| rt64 0003 | rt64 0013 | application window without X11 |
-| rt64 0004 | rt64 0014 | RT64's data folder in app storage |
-| rt64 0005 | rt64 0015 | RGBA8 swap chain |
-| rt64 0006 | rt64 0016 | no framebuffers for an invalid swap chain (all platforms) |
-| rt64 0008 | rt64 0017 | dithered alpha compare drawn with the ubershader (Adreno grain) |
-| rt64 0016 | rt64 0018 | shader descriptions kept between runs (no first-use stutter) |
-| rt64 0024, 0025 | rt64 0019, 0020 | draws skipped without a pipeline; failed pipelines named in the log |
-| RecompFrontend 0001-0005 | RecompFrontend 0010-0014 | native window, app folder, swap chain format, Window Mode hidden, no Open Mods Folder |
-| RecompFrontend 0017 | RecompFrontend 0015 | Graphics API option hidden (Vulkan only) |
-| RecompFrontend 0018 | RecompFrontend 0016 | touches aren't mouse clicks (left click fires, as on PC) |
+| N64Recomp 0001 | float-to-int conversions give x86's results on ARM64 (shots went through walls without it) | the sequel |
+| plume 0003 | Vulkan memory model enabled where supported (nothing here needs it) | warecomp |
+| plume 0004 | boundless descriptor pool sized to the layout | Adreno |
+| plume 0005 | new surface after the app was in the background | all |
+| plume 0006 | read-only depth loaded, not LOAD_OP_NONE | Adreno |
+| plume 0007, 0008 | pipelines that failed to compile aren't bound, and their draws and dispatches are skipped | Galaxy S24 Ultra (Adreno 750), Adreno 619 |
+| plume 0009 | without non-uniform texture indexing, shaders made uniform | Mali-G52 |
+| plume 0010 | descriptor indexing features and GPU limits in the log | Mali-G52 |
+| plume 0011 | present wait only if Android's loader has vkWaitForPresentKHR | Moto G60 (Android 12) |
+| plume 0012 | compiled pipelines kept between runs (`rt64-pipeline-cache.bin`) | slow first start, Moto G60 |
+| rt64 0012-0015 | DXC by host, application window, app storage, RGBA8 swap chain | all |
+| rt64 0016 | no framebuffers for an invalid swap chain | all |
+| rt64 0017 | dithered alpha compare drawn with the ubershader | Adreno grain |
+| rt64 0018 | shader descriptions kept between runs | all |
+| rt64 0019, 0020 | draws skipped without a pipeline; failed pipelines named in the log | Galaxy S24 Ultra |
+| rt64 0021 | framebuffer shaders retried without a storage format | Galaxy S24 Ultra |
+| rt64 0022, 0023 | the GPU in crash reports; uploads skipped when they failed; a message box naming the GPU when it can't draw the game | Mali-G52 |
+| rt64 0024 | frame timings in the log | Adreno 619 |
+| rt64 0025 | Render to RAM off on Qualcomm drivers older than 0x80212000 | Moto G60 (Adreno 618), Adreno 630 |
+| RecompFrontend 0010-0016 | native window, app folder, swap chain format, Window Mode, Open Mods Folder and Graphics API hidden, touches aren't mouse clicks | all |
+| RecompFrontend 0017 | new installs start at Original 2x, the game's frame rate and no MSAA | slow phones |
 
 The ones not marked Android change nothing where every pipeline compiles (PC included).
+Crash reports (`src/main/crash_handler.cpp`, Sin and Punishment's) also catch aborts, which
+drivers raise when they give up, and list the host call stack.
 
-Not taken: plume 0005 (the sequel's own PC change), RecompFrontend 0023 (text boxes for its
-netplay), N64ModernRuntime 0001-0005 (its netplay determinism), everything netplay, sky,
-Lossless Scaling and flicker log.
+Not taken: RecompFrontend 0023 (the sequel's netplay text boxes), N64ModernRuntime 0001-0005
+(its netplay determinism), everything netplay; warecomp's `perf.cpp` (Android performance hints
+and fast cores, for phones that ran it in slow motion) and its Xbox controller mapping fix (this
+port doesn't load the community controller list), which can come over if BattleTanx needs them.
+The Mali-G52 itself still can't draw the game (no descriptor indexing at all, which RT64 needs):
+the game says so and names the GPU.
 
 Native code (`src/android/`, `include/btx_android.h`): start-up (output to logcat with the tag
 `BTX` and to `log.txt`, the surface for plume, working folder = app storage, input devices

@@ -7,6 +7,30 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-22, round 40: Android: Samsung, Mali and other phone fixes from the other ports
+
+Owner: warecomp and snprecomp have Mali and Samsung fixes; make sure this port has them. Both
+use the same library commits as this project. Compared patch by patch with warecomp (which has
+all of snprecomp's and the sequel's device fixes):
+
+- plume: warecomp's whole series replaces round 39's five (the same patches, plus the Mali-G52
+  shaders without non-uniform indexing and the log of its limits, the present-wait check for
+  Android 12, and the saved pipeline cache).
+- rt64 0021-0025: the Galaxy S24 Ultra framebuffer shaders retried without a storage format,
+  the GPU summary for crash reports, the message when the GPU can't draw the game (Mali-G52),
+  frame timings in the log, Render to RAM off on older Adreno drivers (Moto G60).
+- RecompFrontend 0017: lighter graphics defaults on Android for new installs.
+- `src/main/crash_handler.cpp`: catches SIGABRT, adds the GPU and the host call stack
+  (`_Unwind_Backtrace`), as snprecomp.
+
+Not needed here: warecomp's Xbox controller mapping fix (no community controller list is
+loaded). Not taken yet: warecomp's Android performance hints (`perf.cpp`).
+
+Checked: all 54 library patches apply in order; the desktop build plays and its log shows the
+new descriptor indexing and limits lines; SIGABRT sent to the running game writes crash_log.txt
+with the GPU line and the host call stack; the debug APK builds and has the new code. Untested
+on a phone.
+
 ## 2026-12-22, round 39: Android build, step 1
 
 Owner's request: start the Android build, like the other ports. The sequel's
