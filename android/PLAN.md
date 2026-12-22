@@ -28,7 +28,7 @@ App id `io.github.wootbeer.btrecomp`.
 ## Library patches from the other ports
 
 RT64, N64ModernRuntime and RecompFrontend are at the same commits in this project, the sequel's
-and WarioWare's (warecomp), so their patches apply unchanged after this project's own. plume's
+and Worms Armageddon's (warecomp), so their patches apply unchanged after this project's own. plume's
 series is warecomp's whole (it has the sequel's and Sin and Punishment's device fixes plus its
 own):
 
