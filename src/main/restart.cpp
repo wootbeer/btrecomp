@@ -41,6 +41,13 @@ namespace {
 }
 
 void btx::restart::install(int argc, char** argv) {
+#if defined(__ANDROID__)
+    // Not on Android, where the system starts the app (as in the sequel's port): no callback,
+    // so no Restart button or choice.
+    (void)argc;
+    (void)argv;
+    return;
+#endif
 #if !defined(_WIN32)
     arguments.assign(argv, argv + argc);
     std::error_code ec;

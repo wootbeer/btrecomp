@@ -124,6 +124,11 @@ Run it from the repo root: the game loads `assets/` relative to the working
 directory. Use `-DCMAKE_BUILD_TYPE=Debug` for a build a debugger can step
 through.
 
+## Android
+
+See [android/README.md](android/README.md): Android Studio builds the APK from this checkout
+once the desktop build above has run with the ROM in place.
+
 ## 6. Package a release
 
 ### Windows

@@ -7,6 +7,37 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-22, round 39: Android build, step 1
+
+Owner's request: start the Android build, like the other ports. The sequel's
+Android port (wootbeer/btgarecomp, branch `claude/modest-ramanujan-s0wyga`,
+which runs on the owner's Retroid Pocket 6) is brought over: the two games
+share their engine and the exact RT64, N64ModernRuntime and RecompFrontend
+commits, so its library patches apply unchanged after ours. Details, the
+patch table and what to watch on a device: `android/PLAN.md`; setup and
+Android Studio steps: `android/README.md`.
+
+- `android/`: the sequel's Gradle project, app id `io.github.wootbeer.btrecomp`,
+  version 0.1.6 (versionCode 1), BattleTanx's icon, SDL 2.32.10's Java
+  sources unmodified, no internet permission (no netplay here).
+  `btx.sdl2SourceDir` (local.properties) builds SDL from a local copy, for a
+  machine that can't reach GitHub's release downloads (this sandbox).
+- Library patches after ours: N64Recomp 0001 (ARM64 float-to-int as on x86),
+  plume 0003-0007, rt64 0012-0020, RecompFrontend 0010-0016. Not netplay's.
+- `src/android/`, `include/btx_android.h`, `cmake/Android.cmake`,
+  `cmake/CrossCompile.cmake`, `cmake/android/`, root `CMakeLists.txt`:
+  as the sequel, with its netplay CHAT button left hidden.
+- `src/main/`: Vulkan fullscreen window, Touch Controls tab, touch input for
+  player 1, the Android launcher (Change ROM, no Add to Steam), no Restart,
+  app storage instead of portable mode, aarch64 registers in crash reports.
+  `.gitmodules`: N64ModernRuntime `ignore = dirty` (the N64Recomp patch).
+
+Checked here: the desktop Linux build configures (44 patches applied),
+links and plays the intro; `gradlew assembleDebug` builds the debug APK
+(18 MB: libmain.so with the recompiled game, libSDL2.so, assets, 24 license
+notices; the ROM check passes), and every Java native method has its
+function in libmain.so. Not run on a device yet.
+
 ## 2026-12-11: 0.1.6
 
 Release 0.1.6: rounds 35-38 (Restart reads the program's path at startup;

@@ -1,0 +1,8 @@
+# android/local.properties (not committed). Android Studio writes sdk.dir itself.
+sdk.dir=C\:\\Users\\Matt\\AppData\\Local\\Android\\Sdk
+# The desktop build folder, for its file_to_c (forward slashes).
+btx.hostToolsDir=C:/Users/Matt/btrecomp/build
+# Optional: a local copy of SDL 2.32.10's source, instead of downloading it.
+# btx.sdl2SourceDir=C:/dev/SDL-release-2.32.10
+# Optional testing aid: Khronos' Vulkan validation layer in debug builds (see README.md).
+# btx.vulkanValidation=true

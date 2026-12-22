@@ -62,6 +62,7 @@
 #include "btx_restart.h"
 #include "btx_steam.h"
 #include "btx_config.h"
+#include "btx_android.h"
 
 #if defined(BTX_HAS_APP_ICON)
 #include "icon_bytes.h"
@@ -198,11 +199,19 @@ static ultramodern::renderer::WindowHandle create_window(ultramodern::gfx_callba
     uint32_t flags = SDL_WINDOW_RESIZABLE;
 #if defined(__APPLE__)
     flags |= SDL_WINDOW_METAL;
-#elif defined(RT64_SDL_WINDOW_VULKAN)
-    // Only defined on Linux (see CMakeLists.txt) -- Windows uses plume's
-    // D3D12 backend instead, which doesn't need an SDL window flag (it
-    // talks to the GPU through the raw HWND returned below).
+#elif defined(RT64_SDL_WINDOW_VULKAN) || defined(__ANDROID__)
+    // RT64_SDL_WINDOW_VULKAN is only defined on Linux (see CMakeLists.txt) --
+    // Windows uses plume's D3D12 backend instead, which doesn't need an SDL
+    // window flag (it talks to the GPU through the raw HWND returned below).
+    // On Android the flag matters too: without a graphics flag SDL defaults
+    // to OpenGL there and connects an EGL surface to the window, after which
+    // Vulkan can't create its own surface on it (the sequel's port).
     flags |= SDL_WINDOW_VULKAN;
+#if defined(__ANDROID__)
+    // Always fullscreen on Android: SDL then hides the system bars (immersive
+    // mode), so the game gets the whole screen.
+    flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+#endif
 #endif
 
     window = SDL_CreateWindow(program_name.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1280, 720, flags);
@@ -468,6 +477,7 @@ static void find_assets_folder() {
     }
 }
 
+#if !defined(__ANDROID__)
 // Add to Steam (src/main/steam_shortcut.cpp, round 38, from the sequel's
 // port): it closes Steam first when it's running, which takes a few seconds,
 // so that runs on its own thread, and the launcher's update callback shows
@@ -566,8 +576,23 @@ static void launcher_update(recompui::LauncherMenu*) {
         show_steam_result(result);
     }
 }
+#endif // !__ANDROID__
+
+#if defined(__ANDROID__)
+// Player 1 also gets the on-screen touch controls, unless one of the game's menus has the input.
+static bool get_n64_input_with_touch(int player_index, uint16_t* buttons_out, float* x_out, float* y_out) {
+    const bool got = btx::get_n64_input_with_mouse(player_index, buttons_out, x_out, y_out);
+    if ((player_index == 0) && !recompinput::game_input_disabled()) {
+        btx::android::add_touch_input(buttons_out, x_out, y_out);
+    }
+    return got;
+}
+#endif
 
 int main(int argc, char** argv) {
+#if defined(__ANDROID__)
+    btx::android::startup();
+#endif
     std::set_terminate(report_unhandled_exception_and_abort);
     find_assets_folder();
 
@@ -609,6 +634,9 @@ int main(int argc, char** argv) {
         recomp::register_game(game);
     }
     btx::cli::select_rom(cli);
+#if defined(__ANDROID__)
+    btx::android::import_picked_rom(supported_games[0].game_id);
+#endif
 
     recompinput::players::set_single_player_mode(true);
 
@@ -641,6 +669,9 @@ int main(int argc, char** argv) {
     recompui::config::create_sound_tab();
     btx::cheats::add_cheats_tabs();
     recompui::config::create_mods_tab();
+#if defined(__ANDROID__)
+    btx::config::add_touch_options(recompui::config::create_config_tab("Touch Controls", "touch_controls", false));
+#endif
     btx::config::add_about_tab(version_string);
     recompui::config::finalize();
 
@@ -689,7 +720,11 @@ int main(int argc, char** argv) {
 
     ultramodern::input::callbacks_t input_callbacks{
         .poll_input = recompinput::poll_inputs,
+#if defined(__ANDROID__)
+        .get_input = get_n64_input_with_touch,
+#else
         .get_input = btx::get_n64_input_with_mouse,
+#endif
         .set_rumble = recompinput::set_rumble,
         .get_connected_device_info = get_connected_device_info,
     };
@@ -707,8 +742,13 @@ int main(int argc, char** argv) {
         .get_game_thread_name = get_game_thread_name,
     };
 
+#if defined(__ANDROID__)
+    // On Android its own launcher menu (Change ROM; no Add to Steam).
+    btx::android::register_launcher();
+#else
     recompui::register_launcher_init_callback(launcher_init);
     recompui::register_launcher_update_callback(launcher_update);
+#endif
 
     // The runtime's own options: its --game (from --play) and --game-mode.
     std::vector<std::string> runtime_args = { argv[0] };
@@ -742,6 +782,9 @@ int main(int argc, char** argv) {
     });
 
     NFD_Quit();
+#if defined(__ANDROID__)
+    btx::android::quitting();
+#endif
 
     // The game's threads are never joined by the runtime and may still be
     // blocked on (or spinning over) runtime state when recomp::start

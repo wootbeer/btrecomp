@@ -327,6 +327,14 @@ btx::cli::Options btx::cli::parse(int argc, char** argv) {
 //   in which case the user folder.
 std::filesystem::path btx::cli::choose_data_folder(const Options& options) {
     std::error_code ec;
+#if defined(__ANDROID__)
+    // Android: always the app's private storage (recompui's get_app_folder_path, patched by
+    // lib-patches/RecompFrontend/0011); the executable's folder is the system's there.
+    (void)options;
+    const std::filesystem::path app_folder = recompui::file::get_app_folder_path();
+    std::filesystem::create_directories(app_folder, ec);
+    return app_folder;
+#endif
     if (options.data_dir) {
         std::filesystem::create_directories(*options.data_dir, ec);
         return std::filesystem::absolute(*options.data_dir, ec);

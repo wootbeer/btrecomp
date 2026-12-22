@@ -2,6 +2,7 @@
 // local multiplayer and Mouse Stick; and the screen filter, bloom, fog and draw distance on the Graphics tab.
 // See include/btx_config.h.
 #include "btx_config.h"
+#include "btx_android.h"
 
 #include "recompui/config.h"
 #include "rt64_screen_filter.h"
@@ -95,6 +96,50 @@ void btx::config::add_general_options(recomp::config::Config& general) {
         });
     btx::init_mouse_stick();
 }
+
+#if defined(__ANDROID__)
+// The on-screen touch controls (src/android/touch_controls.cpp, from the sequel's port), which read
+// these through the change callbacks (also run when the saved settings load).
+void btx::config::add_touch_options(recomp::config::Config& touch) {
+    touch.add_enum_option(
+        "touch_movement",
+        "Movement",
+        "How the on-screen controls move your tank: an analog <b>Joystick</b>, or a <b>D-pad</b> "
+        "that steers in 8 directions."
+        "<br/><br/>"
+        "The touch controls show during a match and hide while a gamepad is in use; touch the "
+        "screen to bring them back.",
+        std::vector<recomp::config::ConfigOptionEnumOption>{
+            {0, "Joystick", "Joystick"},
+            {1, "DPad", "D-pad"},
+        },
+        0u
+    );
+    touch.add_option_change_callback("touch_movement", [](recomp::config::ConfigValueVariant value, recomp::config::ConfigValueVariant, recomp::config::OptionChangeContext) {
+        btx::android::set_touch_dpad(std::get<uint32_t>(value) == 1);
+    });
+
+    touch.add_number_option(
+        "touch_size",
+        "Size",
+        "The size of the on-screen controls.",
+        90, 180, 5, 0, true, 100
+    );
+    touch.add_option_change_callback("touch_size", [](recomp::config::ConfigValueVariant value, recomp::config::ConfigValueVariant, recomp::config::OptionChangeContext) {
+        btx::android::set_touch_size(std::get<double>(value));
+    });
+
+    touch.add_number_option(
+        "touch_opacity",
+        "Opacity",
+        "How solid the on-screen controls are drawn.",
+        30, 100, 5, 0, true, 30
+    );
+    touch.add_option_change_callback("touch_opacity", [](recomp::config::ConfigValueVariant value, recomp::config::ConfigValueVariant, recomp::config::OptionChangeContext) {
+        btx::android::set_touch_opacity(std::get<double>(value));
+    });
+}
+#endif
 
 void btx::config::add_graphics_options(recomp::config::Config& graphics) {
     const std::vector<recomp::config::ConfigOptionEnumOption> screen_filter_options = {

@@ -39,6 +39,8 @@ Released up to 0.1.6; see CHANGELOG.md for what each version added.
 
 ## Next
 
+- Android: the debug APK builds (`android/`, step 1 of `android/PLAN.md`); first device runs
+  next.
 - Widescreen for the 4-player quadrants (off-centre projections per
   quadrant, the culling, scissors and each player's HUD moved).
 - Keep playing through the campaign and fix what turns up.
