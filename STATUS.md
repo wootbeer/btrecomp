@@ -7,6 +7,24 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-24, round 43: the mod installer stays in the mods folder (from millianhero)
+
+- **Security:** recompui's installer joined a zip entry's full name to the mods folder, so a zip
+  with "../../x.dll" or an absolute path wrote outside it. `lib-patches/RecompFrontend/0018` (after
+  millianhero's 0033) uses only the name after the last "/", "\" or ":", skips folders and "._"
+  files, and refuses a second file of the same name. Unlike millianhero's, upper and lower case
+  count as the same name, as on Windows. Mods in a folder inside a zip now install; they failed.
+- **File dialogs:** RT64 and `src/main/main.cpp` called `NFD_Quit()` even when `NFD_Init()` had
+  failed. With the D-Bus portal dialogs that aborts without a session bus. This project's Linux
+  build uses the GTK dialogs, whose NFD_Quit does nothing, so it wasn't affected; fixed anyway
+  (`lib-patches/rt64/0026`, millianhero's 0034, and main.cpp).
+
+Checked on Linux with a small program around the installer's own source, old and new: zips with
+"../../", absolute, "..\" and "C:" names, a normal one, one with a folder, "._" and Japanese names,
+and one with repeated names. The old one wrote outside the folder, the new one never did. The
+dialog code with the portal backend and no bus: the old one aborts, the new one quits. Not tested:
+Windows, Android on a device, the Install Mods button itself.
+
 ## 2026-12-24, round 42: RT64 texture packs (.rtz) load (from snprecomp)
 
 Found in Sin and Punishment Recompiled (its commit 086ed83), and the same here: recompui can load

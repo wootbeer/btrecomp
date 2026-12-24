@@ -2,7 +2,12 @@
 
 ## [Unreleased]
 
+### Security
+- Installing a mod from a zip could write files outside the mods folder if
+  the zip was made to do so. Files now always go in the mods folder
+
 ### Fixed
+- Mods inside a folder in a zip can be installed
 - RT64 texture packs (`.rtz`) load. They could be installed from the Mods
   tab, but were then skipped and never listed. They can be turned on and off
   and dragged into another order while the game runs; the higher one wins

@@ -636,7 +636,7 @@ int main(int argc, char** argv) {
     register_btx_overlays();
     btx::apply_theme();
 
-    NFD_Init();
+    const bool file_dialogs_started = (NFD_Init() == NFD_OKAY);
 
     recompui::programconfig::set_program_name(program_name);
     recompui::programconfig::set_program_id(program_id);
@@ -807,7 +807,9 @@ int main(int argc, char** argv) {
         .message_queue_control = {}, // the runtime's defaults
     });
 
-    NFD_Quit();
+    if (file_dialogs_started) {
+        NFD_Quit();
+    }
 #if defined(__ANDROID__)
     btx::android::quitting();
 #endif
