@@ -87,6 +87,8 @@ include(${CMAKE_SOURCE_DIR}/cmake/Android.cmake)
 include(${CMAKE_SOURCE_DIR}/cmake/ApplyLibPatches.cmake)
 btx_apply_lib_patches(rt64)
 btx_apply_lib_patches(plume lib/rt64/src/contrib/plume)
+# Mods without a manifest (.rtz texture packs) with any file name.
+btx_apply_lib_patches(N64ModernRuntime)
 # N64Recomp's recomp.h (the recompiled code's helpers) is a submodule inside N64ModernRuntime:
 # float-to-int conversions that give x86's results on ARM64 (Android).
 btx_apply_lib_patches(N64Recomp lib/N64ModernRuntime/N64Recomp)

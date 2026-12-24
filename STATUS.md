@@ -7,6 +7,26 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-24, round 42: RT64 texture packs (.rtz) load (from snprecomp)
+
+Found in Sin and Punishment Recompiled (its commit 086ed83), and the same here: recompui can load
+.rtz packs and the Mods tab's installer accepts them, but the project has to register the format
+with librecomp and didn't. The old build printed "Skipping non-mod red.rtz" and listed nothing.
+
+- `src/main/main.cpp`: `register_texture_pack_type()` registers the content type (rt64.json,
+  toggled at runtime) and the rtz container (no mod.json needed) before `recomp::start`. An .nrm
+  with an rt64.json should get its textures too (not tried).
+- `lib-patches/N64ModernRuntime/0001` (snprecomp's 0003): a pack without a mod.json is named after
+  its file, in UTF-8, there and for its settings file. On Windows `stem().string()` throws for
+  characters outside the system's code page, which could stop the game starting.
+
+Checked headless on Linux with made-up packs of flat colours over the title picture's 100 tiles
+(hashes from a gdb breakpoint on `RT64::TextureCache::queueGPUUploadTMEM`): listed in the Mods tab;
+textures replaced; off and on in the running game; with two packs over the same textures the
+higher one wins, by the saved order and after dragging, both ways; a Japanese file name; an .nrm
+(a manifest only, no code) loads as before. Not tested: Windows (where the file name fault is),
+an Android device, Install Mods' file picker, an .nrm with code, a real pack.
+
 ## 2026-12-22, round 41: Android: performance hints (from warecomp)
 
 Owner: bring over Worms Armageddon's (warecomp) speed-up for slower phones. `src/game/perf.cpp`

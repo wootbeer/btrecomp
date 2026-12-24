@@ -28,6 +28,9 @@ included.** You need your own dump of the game to build or play this.
 - Keyboard, mouse and controller support, all remappable. Fire (Z) is on
   the right trigger and left mouse button by default. Mouse Stick (General
   tab) turns the tank with the mouse.
+- RT64 texture packs (`.rtz`): install them from the Mods tab. They can be
+  turned on and off, and dragged into another order, while the game runs; the
+  higher one in the list wins
 
 ## Game Files
 You need your own data file, BattleTanx (USA).

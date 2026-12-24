@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- RT64 texture packs (`.rtz`) load. They could be installed from the Mods
+  tab, but were then skipped and never listed. They can be turned on and off
+  and dragged into another order while the game runs; the higher one wins
+
 ## [0.1.6 (12-11-2026)]
 
 ### Added
