@@ -85,7 +85,7 @@ and how they're interpolated, is not touched.
 +};
 --- a/plume_render_interface.h
 +++ b/plume_render_interface.h
-@@ -106,6 +106,11 @@
+@@ -106,6 +106,15 @@
  
          // Only valid if displayTiming is enabled in capabilities.
          virtual uint32_t getRefreshRate() const = 0;
@@ -94,6 +94,10 @@ and how they're interpolated, is not touched.
 +        // nanoseconds). Returns when to present, in nanoseconds of the monotonic clock, or 0 if the swap
 +        // chain can't pick one and the caller should time the present itself.
 +        virtual int64_t pacePresent(int64_t period) { return 0; }
++
++        // True while pacePresent() gives each frame some spare time, so one that's a little late is still
++        // shown on time and worth rendering. Can be called from any thread.
++        virtual bool toleratesLateFrames() const { return false; }
      };
  
      struct RenderFramebuffer {
@@ -123,7 +127,7 @@ and how they're interpolated, is not touched.
  #include <atomic>
  #include <mutex>
  #include <thread>
-@@ -243,6 +245,33 @@
+@@ -243,6 +245,34 @@
          VkCompositeAlphaFlagBitsKHR pickedAlphaFlag = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
          std::vector<VulkanTexture> textures;
          uint64_t currentPresentId = 0;
@@ -151,18 +155,20 @@ and how they're interpolated, is not touched.
 +        PacingStats pacingStats[2];
 +        int64_t pacingStart = 0;
 +        int64_t pacingLogged = 0;
++        std::atomic<bool> pacedNow{ false };
 +        void collectPresentTimes();
 +        void resetPacing();
 +#endif
          bool immediatePresentModeSupported = false;
          bool mailboxPresentModeSupported = false;
  
-@@ -262,6 +291,9 @@
+@@ -262,6 +292,10 @@
          RenderWindow getWindow() const override;
          bool isEmpty() const override;
          uint32_t getRefreshRate() const override;
 +#if defined(__ANDROID__)
 +        int64_t pacePresent(int64_t period) override;
++        bool toleratesLateFrames() const override;
 +#endif
          void getWindowSize(uint32_t &dstWidth, uint32_t &dstHeight) const;
          void releaseSwapChain();
@@ -207,7 +213,7 @@ and how they're interpolated, is not touched.
          if (createInfo.oldSwapchain != VK_NULL_HANDLE) {
              vkDestroySwapchainKHR(commandQueue->device->vk, createInfo.oldSwapchain, nullptr);
          }
-@@ -2589,6 +2613,117 @@
+@@ -2589,6 +2613,124 @@
          return std::lround(1000000000.0 / refreshCycle.refreshDuration);
      }
  
@@ -294,8 +300,10 @@ and how they're interpolated, is not touched.
 +            for (uint32_t i = 0; i < 2; i++) {
 +                const PacingStats &stats = pacingStats[i];
 +                if (stats.frames > 0) {
-+                    fprintf(stderr, "[Pacing] %s: %llu frames, %.2f%% even, %llu too long, %llu too short, %llu hitches\n", (i == 0) ? "by submission" : "by refresh",
-+                        (unsigned long long)(stats.frames), 100.0 * double(stats.frames - stats.longer - stats.shorter) / double(stats.frames),
++                    // Comparing, each had half the time.
++                    const double expected = double(now - pacingLogged) / double(period) / ((pacing == AndroidPresentPacing::Compare) ? 2.0 : 1.0);
++                    fprintf(stderr, "[Pacing] %s: %llu frames (%.1f%% of the screen's), %.2f%% even, %llu too long, %llu too short, %llu hitches\n", (i == 0) ? "by submission" : "by refresh",
++                        (unsigned long long)(stats.frames), 100.0 * double(stats.frames) / expected, 100.0 * double(stats.frames - stats.longer - stats.shorter) / double(stats.frames),
 +                        (unsigned long long)(stats.longer), (unsigned long long)(stats.shorter), (unsigned long long)(stats.hitches));
 +                }
 +                pacingStats[i] = {};
@@ -310,6 +318,7 @@ and how they're interpolated, is not touched.
 +        nextPresent.period = period;
 +        nextPresent.paced = myTurn && aligned;
 +        nextPresentTime = 0;
++        pacedNow = nextPresent.paced;
 +        if (!nextPresent.paced) {
 +            pacer.target = 0;
 +            return 0;
@@ -319,6 +328,10 @@ and how they're interpolated, is not touched.
 +        const int64_t target = pacer.next(now, period);
 +        nextPresentTime = target - pacer.refresh / 2;
 +        return target - pacer.lead();
++    }
++
++    bool VulkanSwapChain::toleratesLateFrames() const {
++        return pacedNow.load();
 +    }
 +#endif
 +

@@ -1,0 +1,26 @@
+Render an interpolated frame that's behind schedule if it still fits in the game's frame, while the
+swap chain tolerates late frames (plume 0013, Android only and off by default). RT64 skipped one as
+soon as the frames before it took longer than their share, so a slow first one (it has the uploads)
+cost the second although all of them fit: 11-13% of frames on a Retroid Pocket 6.
+
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -1093,6 +1093,7 @@
+                 const int64_t setupTimeMicro = workloadTimer.elapsedMicroseconds();
+                 const int64_t adjustedTimeWindowMicro = originalTimeMicro - setupTimeMicro;
+                 const int64_t maxTimePerFrameMicro = adjustedTimeWindowMicro / displayFrames;
++                const bool toleratesLateFrames = ext.presentQueue->ext.swapChain->toleratesLateFrames();
+                 bool skippedFrames = false;
+                 bool skipWorkloadNow = false;
+                 uint32_t targetIndex = 0;
+@@ -1104,7 +1105,9 @@
+                         const int64_t currentTimeMicro = workloadTimer.elapsedMicroseconds() - setupTimeMicro;
+                         const int64_t expectedTimeMicro = frame * maxTimePerFrameMicro;
+                         const int64_t measuredFrameMicro = renderTimeTotalMicro / framesRendered;
+-                        if ((currentTimeMicro > expectedTimeMicro) || ((currentTimeMicro + measuredFrameMicro) > adjustedTimeWindowMicro)) {
++                        // Being behind for a moment is fine if the swap chain has time to spare for it, as long as this frame still fits.
++                        const bool behind = (currentTimeMicro > expectedTimeMicro) && !toleratesLateFrames;
++                        if (behind || ((currentTimeMicro + measuredFrameMicro) > adjustedTimeWindowMicro)) {
+                             displayTicks += workload.viOriginalRate;
+                             skippedFrames = true;
+                             continue;

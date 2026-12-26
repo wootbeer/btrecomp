@@ -7,6 +7,27 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-26, round 46: Android, in-between frames dropped too early (test build)
+
+The Retroid's log from round 45's test build (Auto, MSAA 2x, Display 120 Hz, about 2 minutes), after
+the first 30 s: old timing 9.4% of frames shown too long and 85% of the screen's 120 a second
+shown; by refresh 6.4% and 90%. None too short. So better by refresh, but the drift (1.5% in round
+45's simulation) isn't the main cause: frames are missing.
+
+**Cause** (simulated; it gives the device's numbers with 6 ms a frame and 2 ms more for the first):
+RT64 draws the four in-between frames one after the other and skips one as soon as the ones before
+took longer than their share, so a slow first frame costs the second though all four fit (25-27 of
+33 ms on the device).
+
+`lib-patches/rt64/0028`: skip only when the frame no longer fits in the game's frame, while the
+timing by refresh is on (it has the slack to show a late frame on time). Simulated: 88.7% of frames
+shown becomes 99.8%, uneven 6% becomes 0.1%. When a frame takes 8 ms or more it helps little.
+How in-between frames are matched and blended is unchanged. plume 0013 also logs the share shown.
+
+Still off in normal builds; the test build takes turns between everything old and everything new.
+Checked: desktop and Android build, desktop runs (unaffected). Next: the Retroid's log.
+Open: the hitches of up to 0.33 s in the first 20 s; explosions flying through the air flicker.
+
 ## 2026-12-26, round 45: Android, frames timed to the screen's refreshes (off, being compared)
 
 Owner, on the Retroid with Auto, MSAA 2x and Display: ok, but could be better overall; no new
