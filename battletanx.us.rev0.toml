@@ -124,47 +124,47 @@ text = """
 # Matrix IDs for RT64's frame interpolation (src/game/interpolation_ids.cpp):
 # a gEXMatrixGroup ahead of every gSPMatrix the game's matrix functions write.
 # Float matrix -> Mtx emitters, at the gSPMatrix (the cached-Mtx ones, where
-# both paths meet): float matrix, then the Mtx.
+# both paths meet): float matrix, the Mtx, then the gSPMatrix flags.
 [[patches.hook]]
 func = "func_8007E41C"
 before_vram = 0x8007E46C
 text = """
-    btx_interp_float_matrix(rdram, 0xD8, (uint32_t)ctx->r8, (uint32_t)MEM_W(0xE8, ctx->r16));
+    btx_interp_float_matrix(rdram, 0xD8, (uint32_t)ctx->r8, (uint32_t)MEM_W(0xE8, ctx->r16), (uint32_t)ctx->r17);
 """
 
 [[patches.hook]]
 func = "func_8007E4F4"
 before_vram = 0x8007E544
 text = """
-    btx_interp_float_matrix(rdram, 0xDC, (uint32_t)ctx->r8, (uint32_t)MEM_W(0xE8, ctx->r16));
+    btx_interp_float_matrix(rdram, 0xDC, (uint32_t)ctx->r8, (uint32_t)MEM_W(0xE8, ctx->r16), (uint32_t)ctx->r17);
 """
 
 [[patches.hook]]
 func = "func_8007E5CC"
 before_vram = 0x8007E648
 text = """
-    btx_interp_float_matrix(rdram, 0xD8, (uint32_t)ctx->r17, (uint32_t)ctx->r6);
+    btx_interp_float_matrix(rdram, 0xD8, (uint32_t)ctx->r17, (uint32_t)ctx->r6, (uint32_t)ctx->r18);
 """
 
 [[patches.hook]]
 func = "func_8007E694"
 before_vram = 0x8007E710
 text = """
-    btx_interp_float_matrix(rdram, 0xDC, (uint32_t)ctx->r17, (uint32_t)ctx->r6);
+    btx_interp_float_matrix(rdram, 0xDC, (uint32_t)ctx->r17, (uint32_t)ctx->r6, (uint32_t)ctx->r18);
 """
 
 [[patches.hook]]
 func = "func_8007E75C"
 before_vram = 0x8007E7D8
 text = """
-    btx_interp_float_matrix(rdram, 0xD8, (uint32_t)ctx->r17, (uint32_t)ctx->r6);
+    btx_interp_float_matrix(rdram, 0xD8, (uint32_t)ctx->r17, (uint32_t)ctx->r6, (uint32_t)ctx->r18);
 """
 
 [[patches.hook]]
 func = "func_8007E824"
 before_vram = 0x8007E8A0
 text = """
-    btx_interp_float_matrix(rdram, 0xDC, (uint32_t)ctx->r17, (uint32_t)ctx->r6);
+    btx_interp_float_matrix(rdram, 0xDC, (uint32_t)ctx->r17, (uint32_t)ctx->r6, (uint32_t)ctx->r18);
 """
 
 # The view matrix (the first Mtx of the frame's pool): automatic matching.

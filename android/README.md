@@ -61,9 +61,6 @@ A native crash's full report (logcat cuts some of it):
 
     adb shell dumpsys dropbox --print data_app_native_crash
 
-Frame timing test: `./gradlew assembleDebug -PbtxComparePacing` makes a build that switches between
-two ways of timing frames every 15 seconds and logs how even each was (lines with `[Pacing]`).
-
 ## Release build
 
 Signed with your own release key, so updates install over each other. Every release must be

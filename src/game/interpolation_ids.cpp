@@ -280,7 +280,16 @@ extern "C" void btx_interp_flame(uint8_t* rdram, uint32_t object) {
 
 // Float matrix emitters, just before the gSPMatrix: the float matrix and the
 // Mtx made from it.
-extern "C" void btx_interp_float_matrix(uint8_t* rdram, uint32_t head_field, uint32_t source, uint32_t mtx) {
+//
+// Not for a projection load (the camera, which the flames load between their
+// own matrix and drawing): RT64 gives a model matrix the group that's current
+// when it's drawn, not when it's loaded, so a group here would replace the
+// object's own with one that every object drawn under that camera shares.
+extern "C" void btx_interp_float_matrix(uint8_t* rdram, uint32_t head_field, uint32_t source, uint32_t mtx, uint32_t flags) {
+    constexpr uint32_t kProjection = 0x01; // G_MTX_PROJECTION (F3DEX 1.x)
+    if (flags & kProjection) {
+        return;
+    }
     if (next_float_id != 0) {
         write_group(rdram, list_index(head_field), next_float_id);
         next_float_id = 0;

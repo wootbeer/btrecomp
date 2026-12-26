@@ -7,6 +7,33 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-26, round 48: the flames for real (the camera's tag replaced theirs); timing experiment dropped
+
+**Flames.** Owner, with round 47's build: the flames on walls still swap; the rest looks good.
+Round 47 checked that each flame was given an ID, not that RT64 used it. RT64 takes the matrix
+group that's current when vertices are drawn, not when the matrix is loaded, and the flames load
+their matrix, then the camera (a projection load, tagged by our hook with the camera's address),
+then draw: every flame had the camera's ID. A projection load doesn't change the object, so it's no
+longer tagged (`btx_interp_float_matrix`, with the gSPMatrix flags as a new argument).
+
+Checked inside RT64 (temporary log of each transform's tag at its matrix load and at its draw):
+
+| | wrong tag | frames with flames sharing an ID | paired with another flame |
+|---|---|---|---|
+| shooting walls, before | 996 of 227932 | 203 | 9 |
+| shooting walls, after | 0 of 223196 | 0 | 0 |
+| tanks exploding, before | 332 of 172004 | 0 | 0 |
+| tanks exploding, after | 0 of 173992 | 0 | 0 |
+
+The other wrong tags (284 in each run) were draws meant for automatic matching. Shared with PC.
+Btgarecomp's hooks may have the same mistake; not looked at.
+
+**Timing.** The Retroid's third log: 91.5% of the screen's frames shown the new way, 92.0% the old;
+94.2% and 95.4% even. No gain in three logs, so plume 0013, rt64 0027 and 0028 and the test option
+are removed (in Git before this round). What it did show, with steady play: about 6% of frames
+aren't rendered, spread over several reasons, and 11% of game frames are too slow for all four, so
+less work per frame (bloom off, no MSAA) is what would help at 120 Hz, not other timing.
+
 ## 2026-12-26, round 47: flames on walls and flying fireballs swapped places; the timing test, again
 
 **Flames** (owner: small flames on a wall that was shot jitter or swap positions; explosions moving

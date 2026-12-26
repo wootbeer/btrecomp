@@ -23,7 +23,7 @@ void btx_widen_cull(uint8_t* rdram, recomp_context* ctx);
 void btx_hud_anchor(uint8_t* rdram, recomp_context* ctx);
 
 // src/game/interpolation_ids.cpp
-void btx_interp_float_matrix(uint8_t* rdram, uint32_t head_field, uint32_t source, uint32_t mtx);
+void btx_interp_float_matrix(uint8_t* rdram, uint32_t head_field, uint32_t source, uint32_t mtx, uint32_t flags);
 void btx_interp_ready_matrix(uint8_t* rdram, uint32_t head_field, uint32_t mtx);
 void btx_interp_flame(uint8_t* rdram, uint32_t object);
 void btx_interp_effect_owner(uint32_t object, uint32_t caller);

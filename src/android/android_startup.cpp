@@ -174,10 +174,6 @@ namespace {
             return;
         }
         plume::setAndroidWindowProvider(current_native_window);
-#ifdef BTX_COMPARE_PACING
-        // Test builds: old and new frame timing in turns, with the results in the log.
-        plume::setAndroidPresentPacing(plume::AndroidPresentPacing::Compare);
-#endif
     }
 }
 
