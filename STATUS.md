@@ -7,6 +7,28 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-26, round 45: Android, frames timed to the screen's refreshes (off, being compared)
+
+Owner, on the Retroid with Auto, MSAA 2x and Display: ok, but could be better overall; no new
+jitter wanted, and the only flicker left is some explosions that move through the air (separate,
+not looked at here).
+
+Android has no present wait, so RT64 times in-between frames by when it submits them: one period
+after the last, plus a little each time. That drifts against the screen's refreshes. In a
+simulation at 120 Hz about 1.5% of frames were shown a refresh too long or short, though the
+average rate is right; asking for a refresh for each frame left none to 0.01%, with 3, 4 or 5 swap
+chain images and up to 9 ms more delay (none with 3 images). A simulation, not the device.
+
+- `lib-patches/plume/0013`: picks a refresh for each frame (VK_GOOGLE_display_timing) from when
+  frames were really shown; falls back to the old timing without a recent report.
+- `lib-patches/rt64/0027`: the present queue uses that time if there is one.
+- Which frames are drawn, and how they're interpolated, is not touched.
+- **Off** in normal builds. `./gradlew assembleDebug -PbtxComparePacing` makes a test build that
+  takes turns, 15 seconds each, and logs every 30 s how evenly frames were really shown ("[Pacing]").
+
+Checked: desktop and Android build, the desktop game runs (it keeps its own timing). Not yet run on
+a device. Next: the Retroid's log; on for good only if the device's numbers and the owner agree.
+
 ## 2026-12-26, round 44: Android on the Retroid Pocket 6; graphics settings in the log
 
 First device run (Snapdragon 8 Gen 2, Adreno 740, driver 0x802a4035, Android 13): the game runs,

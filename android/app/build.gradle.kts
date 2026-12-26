@@ -64,6 +64,9 @@ android {
                 if (sdl2SourceDir != null) {
                     arguments += "-DFETCHCONTENT_SOURCE_DIR_SDL2=$sdl2SourceDir"
                 }
+                // Always passed, so a build without it turns a cached ON back off.
+                val comparePacing = if (project.hasProperty("btxComparePacing")) "ON" else "OFF"
+                arguments += "-DBTX_COMPARE_PACING=$comparePacing"
                 // libmain.so (the game) and libSDL2.so; nothing else the root project defines.
                 targets += listOf("BattleTanxRecompiled", "SDL2")
             }

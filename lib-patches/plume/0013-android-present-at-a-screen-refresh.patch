@@ -1,0 +1,327 @@
+Android: frames can ask for the screen refresh they should be shown at, instead of only being
+timed by when they're submitted. Android has no present wait, and submission timing drifts against
+the screen's refreshes: now and then a frame is shown twice although the average rate is right.
+VK_GOOGLE_display_timing tells when frames were really shown and takes a wanted time.
+
+Off unless setAndroidPresentPacing() turns it on; Compare takes turns with the old timing and logs
+how evenly frames were shown with either. Used by RT64 0027 (pacePresent). Which frames are drawn,
+and how they're interpolated, is not touched.
+
+--- /dev/null
++++ b/plume_present_pacer.h
+@@ -0,0 +1,73 @@
++//
++// plume
++//
++// Which screen refresh each frame should be shown at, for swap chains that can ask for one
++// (VK_GOOGLE_display_timing, Android). Without it frames are only timed by when they're submitted:
++// that drifts against the screen's refreshes, and near a refresh's edge a frame is shown twice or
++// late although the average rate is right. Times are nanoseconds of the monotonic clock.
++
++#pragma once
++
++#include <algorithm>
++#include <cmath>
++#include <cstdint>
++
++namespace plume {
++    struct PresentPacer {
++        int64_t refresh = 0;    // Between two refreshes.
++        int64_t anchor = 0;     // A refresh a frame was really shown at, 0 while unknown.
++        int64_t target = 0;     // The refresh the last frame was asked for, 0 after a reset.
++        double ideal = 0.0;     // Where the last frame would be if refreshes were continuous.
++        uint64_t resyncs = 0;   // Frames too late (or early) for their turn.
++
++        void reset() {
++            anchor = target = 0;
++        }
++
++        // A frame has to be submitted this long before its refresh for the system to still show it then.
++        int64_t minimumLead() const {
++            return refresh + refresh / 2;
++        }
++
++        // How long before its refresh a frame is submitted: room for it to be up to a refresh late.
++        int64_t lead() const {
++            return minimumLead() + std::min<int64_t>(refresh, 8400000);
++        }
++
++        int64_t toRefresh(double time) const {
++            return (anchor == 0) ? int64_t(time) : anchor + int64_t(std::llround((time - double(anchor)) / double(refresh))) * refresh;
++        }
++
++        // The refresh for a frame that's ready now, when there should be one every period. It should
++        // be submitted at the result - lead().
++        int64_t next(int64_t now, int64_t period) {
++            const int64_t steps = std::max<int64_t>(std::llround(double(period) / double(refresh)), 1);
++            bool resync = (target == 0);
++            if (!resync) {
++                ideal += double(period);
++                int64_t candidate = toRefresh(double(target + steps * refresh));
++                const double off = ideal - double(candidate);
++                // Only moves by a refresh once it's well past the halfway point, not back and forth around it.
++                if (off > 0.75 * double(refresh)) {
++                    candidate += refresh;
++                }
++                else if (off < -0.75 * double(refresh)) {
++                    if (steps > 1) {
++                        candidate -= refresh;
++                    }
++                    else {
++                        ideal = double(candidate);
++                    }
++                }
++                resync = (candidate < now + minimumLead()) || (candidate > now + lead() + period + refresh);
++                resyncs += resync ? 1 : 0;
++                target = candidate;
++            }
++            if (resync) {
++                target = toRefresh(double(now + lead()) + double(refresh) * 0.5);
++                ideal = double(target);
++            }
++            return target;
++        }
++    };
++};
+--- a/plume_render_interface.h
++++ b/plume_render_interface.h
+@@ -106,6 +106,11 @@
+ 
+         // Only valid if displayTiming is enabled in capabilities.
+         virtual uint32_t getRefreshRate() const = 0;
++
++        // Picks the screen refresh for the next present, when frames should be shown every period (in
++        // nanoseconds). Returns when to present, in nanoseconds of the monotonic clock, or 0 if the swap
++        // chain can't pick one and the caller should time the present itself.
++        virtual int64_t pacePresent(int64_t period) { return 0; }
+     };
+ 
+     struct RenderFramebuffer {
+--- a/plume_render_interface_types.h
++++ b/plume_render_interface_types.h
+@@ -46,6 +46,12 @@
+     // (released by the swap chain), or nullptr while there is none.
+     typedef ANativeWindow *(*AndroidWindowProvider)();
+     void setAndroidWindowProvider(AndroidWindowProvider provider);
++
++    // How frames are timed when there's no present wait. Submission: by when they're submitted (the
++    // default). Refresh: each asks for its own screen refresh. Compare: takes turns, 15 seconds each,
++    // and logs how evenly frames were really shown with either.
++    enum class AndroidPresentPacing { Submission, Refresh, Compare };
++    void setAndroidPresentPacing(AndroidPresentPacing pacing);
+ #elif defined(PLUME_SDL_VULKAN_ENABLED)
+     typedef SDL_Window *RenderWindow;
+ #elif defined(__linux__)
+--- a/plume_vulkan.h
++++ b/plume_vulkan.h
+@@ -9,6 +9,8 @@
+ 
+ #include "plume_render_interface.h"
+ 
++#include "plume_present_pacer.h"
++#include <array>
+ #include <atomic>
+ #include <mutex>
+ #include <thread>
+@@ -243,6 +245,33 @@
+         VkCompositeAlphaFlagBitsKHR pickedAlphaFlag = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+         std::vector<VulkanTexture> textures;
+         uint64_t currentPresentId = 0;
++#if defined(__ANDROID__)
++        PresentPacer pacer;
++        // Frames given to the screen, by present ID, until the system tells when they were shown.
++        struct TimedPresent {
++            uint32_t id = 0;
++            int64_t period = 0;
++            bool paced = false;
++        };
++        std::array<TimedPresent, 64> timedPresents;
++        uint32_t timedPresentId = 0;
++        TimedPresent nextPresent;
++        int64_t nextPresentTime = 0;
++        TimedPresent lastShown;
++        int64_t lastShownTime = 0;
++        // Per timing method (0: by submission, 1: by refresh), for the log.
++        struct PacingStats {
++            uint64_t frames = 0;
++            uint64_t longer = 0;
++            uint64_t shorter = 0;
++            uint64_t hitches = 0;
++        };
++        PacingStats pacingStats[2];
++        int64_t pacingStart = 0;
++        int64_t pacingLogged = 0;
++        void collectPresentTimes();
++        void resetPacing();
++#endif
+         bool immediatePresentModeSupported = false;
+         bool mailboxPresentModeSupported = false;
+ 
+@@ -262,6 +291,9 @@
+         RenderWindow getWindow() const override;
+         bool isEmpty() const override;
+         uint32_t getRefreshRate() const override;
++#if defined(__ANDROID__)
++        int64_t pacePresent(int64_t period) override;
++#endif
+         void getWindowSize(uint32_t &dstWidth, uint32_t &dstHeight) const;
+         void releaseSwapChain();
+         void releaseImageViews();
+--- a/plume_vulkan.cpp
++++ b/plume_vulkan.cpp
+@@ -2355,6 +2355,26 @@
+             presentInfo.pNext = &presentId;
+         }
+         
++#if defined(__ANDROID__)
++        // Ask for the refresh pacePresent() picked. A time of 0 asks for nothing and only has the
++        // system report when the frame was shown.
++        VkPresentTimeGOOGLE presentTime = {};
++        VkPresentTimesInfoGOOGLE presentTimes = {};
++        if (nextPresent.period > 0) {
++            nextPresent.id = ++timedPresentId;
++            timedPresents[nextPresent.id % timedPresents.size()] = nextPresent;
++            presentTime.presentID = nextPresent.id;
++            presentTime.desiredPresentTime = uint64_t(nextPresentTime);
++            presentTimes.sType = VK_STRUCTURE_TYPE_PRESENT_TIMES_INFO_GOOGLE;
++            presentTimes.pNext = presentInfo.pNext;
++            presentTimes.swapchainCount = 1;
++            presentTimes.pTimes = &presentTime;
++            presentInfo.pNext = &presentTimes;
++            nextPresent = {};
++            nextPresentTime = 0;
++        }
++#endif
++
+         VkResult res;
+         {
+             const std::scoped_lock queueLock(*commandQueue->queue->mutex);
+@@ -2490,6 +2510,10 @@
+         // Reset present counter.
+         presentCount = 1;
+ 
++#if defined(__ANDROID__)
++        resetPacing();
++#endif
++
+         if (createInfo.oldSwapchain != VK_NULL_HANDLE) {
+             vkDestroySwapchainKHR(commandQueue->device->vk, createInfo.oldSwapchain, nullptr);
+         }
+@@ -2589,6 +2613,117 @@
+         return std::lround(1000000000.0 / refreshCycle.refreshDuration);
+     }
+ 
++#if defined(__ANDROID__)
++    static std::atomic<AndroidPresentPacing> androidPresentPacing{ AndroidPresentPacing::Submission };
++
++    void setAndroidPresentPacing(AndroidPresentPacing pacing) {
++        androidPresentPacing.store(pacing);
++    }
++
++    static int64_t monotonicNanoseconds() {
++        return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++    }
++
++    void VulkanSwapChain::resetPacing() {
++        // The new swap chain doesn't report on the old one's frames.
++        pacer.reset();
++        timedPresents.fill({});
++        nextPresent = {};
++        nextPresentTime = 0;
++        lastShown = {};
++        lastShownTime = 0;
++    }
++
++    void VulkanSwapChain::collectPresentTimes() {
++        VkPastPresentationTimingGOOGLE timings[16];
++        uint32_t count = uint32_t(std::size(timings));
++        const VkResult res = vkGetPastPresentationTimingGOOGLE(commandQueue->device->vk, vk, &count, timings);
++        if ((res != VK_SUCCESS) && (res != VK_INCOMPLETE)) {
++            return;
++        }
++
++        for (uint32_t i = 0; i < count; i++) {
++            const TimedPresent shown = timedPresents[timings[i].presentID % timedPresents.size()];
++            const int64_t time = int64_t(timings[i].actualPresentTime);
++            if ((shown.id != timings[i].presentID) || (time <= 0)) {
++                continue;
++            }
++
++            // Only two frames in a row, timed the same way, say anything about the timing.
++            if ((shown.id == (lastShown.id + 1)) && (shown.paced == lastShown.paced) && (shown.period == lastShown.period) && (pacer.refresh > 0)) {
++                const int64_t expected = std::max<int64_t>(std::llround(double(shown.period) / double(pacer.refresh)), 1);
++                const int64_t refreshes = std::llround(double(time - lastShownTime) / double(pacer.refresh));
++                PacingStats &stats = pacingStats[shown.paced ? 1 : 0];
++                stats.frames++;
++                stats.longer += (refreshes > expected) ? 1 : 0;
++                stats.shorter += (refreshes < expected) ? 1 : 0;
++                stats.hitches += ((time - lastShownTime) > (shown.period + 50000000)) ? 1 : 0;
++            }
++
++            lastShown = shown;
++            lastShownTime = time;
++            pacer.anchor = time;
++        }
++    }
++
++    int64_t VulkanSwapChain::pacePresent(int64_t period) {
++        const AndroidPresentPacing pacing = androidPresentPacing.load();
++        if ((pacing == AndroidPresentPacing::Submission) || (period <= 0) || !commandQueue->device->capabilities.displayTiming || !isVsyncEnabled()) {
++            return 0;
++        }
++
++        VkRefreshCycleDurationGOOGLE refreshCycle = {};
++        if ((vkGetRefreshCycleDurationGOOGLE(commandQueue->device->vk, vk, &refreshCycle) != VK_SUCCESS) || (refreshCycle.refreshDuration < 1000000)) {
++            return 0;
++        }
++
++        // The screen changed its rate: the refreshes known so far don't continue.
++        if (pacer.refresh != int64_t(refreshCycle.refreshDuration)) {
++            pacer.refresh = int64_t(refreshCycle.refreshDuration);
++            pacer.reset();
++        }
++
++        collectPresentTimes();
++
++        const int64_t now = monotonicNanoseconds();
++        if (pacingStart == 0) {
++            pacingStart = pacingLogged = now;
++            fprintf(stderr, "[Pacing] %s, refresh %.3f ms, a frame every %.3f ms, %u images\n", (pacing == AndroidPresentPacing::Compare) ? "comparing" : "by refresh",
++                double(pacer.refresh) / 1e6, double(period) / 1e6, desc.textureCount);
++        }
++
++        if ((now - pacingLogged) >= 30000000000) {
++            for (uint32_t i = 0; i < 2; i++) {
++                const PacingStats &stats = pacingStats[i];
++                if (stats.frames > 0) {
++                    fprintf(stderr, "[Pacing] %s: %llu frames, %.2f%% even, %llu too long, %llu too short, %llu hitches\n", (i == 0) ? "by submission" : "by refresh",
++                        (unsigned long long)(stats.frames), 100.0 * double(stats.frames - stats.longer - stats.shorter) / double(stats.frames),
++                        (unsigned long long)(stats.longer), (unsigned long long)(stats.shorter), (unsigned long long)(stats.hitches));
++                }
++                pacingStats[i] = {};
++            }
++            fprintf(stderr, "[Pacing] %llu resyncs so far, refresh %.3f ms\n", (unsigned long long)(pacer.resyncs), double(pacer.refresh) / 1e6);
++            pacingLogged = now;
++        }
++
++        // Without a recent report of when a frame was shown there's nothing to align to.
++        const bool myTurn = (pacing == AndroidPresentPacing::Refresh) || ((((now - pacingStart) / 15000000000) % 2) == 1);
++        const bool aligned = (pacer.anchor > 0) && ((now - pacer.anchor) < 1000000000);
++        nextPresent.period = period;
++        nextPresent.paced = myTurn && aligned;
++        nextPresentTime = 0;
++        if (!nextPresent.paced) {
++            pacer.target = 0;
++            return 0;
++        }
++
++        // Asking for a moment half a refresh early makes sure it's this refresh and not the next.
++        const int64_t target = pacer.next(now, period);
++        nextPresentTime = target - pacer.refresh / 2;
++        return target - pacer.lead();
++    }
++#endif
++
+     void VulkanSwapChain::getWindowSize(uint32_t &dstWidth, uint32_t &dstHeight) const {
+ #   if defined(_WIN64)
+         RECT rect;

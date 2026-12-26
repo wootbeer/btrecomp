@@ -1,0 +1,23 @@
+Let the swap chain pick when an interpolated frame is presented (plume 0013, Android only and off by
+default); otherwise the present is timed as before.
+
+--- a/src/hle/rt64_present_queue.cpp
++++ b/src/hle/rt64_present_queue.cpp
+@@ -398,7 +398,16 @@
+             if (presentFrame && swapChainValid) {
+                 // Wait until the approximate time the next present should be at the current intended rate.
+                 if ((presentTimestamp != Timestamp()) && (targetRate > 0) && (targetRate > viOriginalRate)) {
+-                    Timer::preciseSleepUntil(presentTimestamp + std::chrono::nanoseconds(1'000'000'000 / targetRate));
++                    // The swap chain may know which screen refresh the frame should be shown at.
++                    const std::chrono::nanoseconds period(1'000'000'000 / targetRate);
++                    const int64_t pacedTime = presentWaitEnabled ? 0 : ext.swapChain->pacePresent(period.count());
++                    if (pacedTime > 0) {
++                        const std::chrono::steady_clock::time_point pacedPoint{ std::chrono::nanoseconds(pacedTime) };
++                        Timer::preciseSleepUntil(Timer::current() + std::chrono::duration_cast<std::chrono::nanoseconds>(pacedPoint - std::chrono::steady_clock::now()));
++                    }
++                    else {
++                        Timer::preciseSleepUntil(presentTimestamp + period);
++                    }
+                 }
+ 
+                 if (presentWaitEnabled) {
