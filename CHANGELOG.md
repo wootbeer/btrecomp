@@ -7,6 +7,9 @@
   the zip was made to do so. Files now always go in the mods folder
 
 ### Fixed
+- Small flames on a wall that was shot no longer jitter or swap places, and
+  fireballs flying out of an explosion no longer get mixed up with each
+  other, with Framerate above Original
 - Mods inside a folder in a zip can be installed
 - RT64 texture packs (`.rtz`) load. They could be installed from the Mods
   tab, but were then skipped and never listed. They can be turned on and off

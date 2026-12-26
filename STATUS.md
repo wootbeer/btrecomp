@@ -7,6 +7,28 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-26, round 47: flames on walls and flying fireballs swapped places; the timing test, again
+
+**Flames** (owner: small flames on a wall that was shot jitter or swap positions; explosions moving
+through the air flicker). Reproduced on the desktop by shooting walls and ramming tanks, with
+temporary logs:
+
+- The small flames (`func_8010BFDC`) are each drawn through the same scratch float matrix on the
+  stack (0x8014B0B0), up to 8 loads a frame, so all were on automatic matching, some 3-8 units
+  apart. Now each has an ID from its own object ($s4). Shooting walls: 1280 pairs of frames, 10
+  flames, every one kept its ID, none moved, nothing left on automatic matching.
+- Effect sprites (fireballs, smoke) were paired by position (rounds 8, 11). In one scene of
+  exploding tanks that paired 11 with another one's; shooting walls, 0. Now they're known by the
+  object that queued them (hooks in `func_800830DC`, `func_80084F90`, `func_80080910`); all draws
+  had one. Shared with PC. Not seen at a display rate yet: the owner's to check.
+
+**Timing** (Retroid, round 46's test build, about 90 s): the new way showed 89-93% of the screen's
+frames, 94-96% even; the old 92-93%, 96-99%. So round 46's change did not help on the device, and
+its simulation was wrong. Not known why; it assumed evenly slow frames. RT64 sharing its pictures
+between drawing and presenting was simulated too and doesn't explain it. rt64 0028 now also counts
+why frames weren't rendered, every 30 s. Still off in normal builds; drop plume 0013 and rt64
+0027/0028's rule if the next log doesn't show how to make them better than the old timing.
+
 ## 2026-12-26, round 46: Android, in-between frames dropped too early (test build)
 
 The Retroid's log from round 45's test build (Auto, MSAA 2x, Display 120 Hz, about 2 minutes), after

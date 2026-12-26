@@ -226,6 +226,30 @@ text = """
     btx_frame_dt(rdram, ctx);
 """
 
+# Effect sprites (fire, smoke) are queued by func_80080910, for one of two
+# functions their object's own code calls with the object in $s2: remember the
+# object, then which queued node ($v1) is its.
+[[patches.hook]]
+func = "func_800830DC"
+before_vram = 0x800830DC
+text = """
+    btx_interp_effect_owner((uint32_t)ctx->r18, (uint32_t)ctx->r31);
+"""
+
+[[patches.hook]]
+func = "func_80084F90"
+before_vram = 0x80084F90
+text = """
+    btx_interp_effect_owner((uint32_t)ctx->r18, (uint32_t)ctx->r31);
+"""
+
+[[patches.hook]]
+func = "func_80080910"
+before_vram = 0x80080A4C
+text = """
+    btx_interp_effect_queued((uint32_t)ctx->r3);
+"""
+
 # Effect sprites (fire, smoke): func_80080C60 builds each one's matrix in the
 # frame's pool from a node in a per-frame list ($s1), whose world position
 # identifies the sprite.
@@ -234,6 +258,15 @@ func = "func_80080C60"
 before_vram = 0x80080E48
 text = """
     btx_interp_effect_sprite(rdram, (uint32_t)ctx->r17);
+"""
+
+# Small flames where a shot hit: func_8010BFDC draws each from a matrix on the
+# stack; the flame's own object is in $s4.
+[[patches.hook]]
+func = "func_8010BFDC"
+before_vram = 0x8010C2A4
+text = """
+    btx_interp_flame(rdram, (uint32_t)ctx->r20);
 """
 
 # End of the frame clear, the start of the frame: base group and a new generation.

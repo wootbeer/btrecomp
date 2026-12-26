@@ -72,6 +72,13 @@ namespace {
         return (gpr)(int32_t)address;
     }
 
+    float read_float(uint8_t* rdram, uint32_t address) {
+        const int32_t word = MEM_W(0, kseg0(address));
+        float value;
+        std::memcpy(&value, &word, sizeof(value));
+        return value;
+    }
+
     gpr gfx_state(uint8_t* rdram) {
         return kseg0((uint32_t)MEM_W(0, kseg0(kGfxStatePtr)));
     }
@@ -235,9 +242,50 @@ namespace {
     }
 }
 
+// Small flames and scorch glows left where a shot hit (func_8010BFDC) are game
+// objects of their own, each drawn through the same scratch float matrix on
+// the stack. Several at once left them all on automatic matching, and with
+// some only 3 to 8 units apart, RT64 swapped them. The object says which is
+// which; an object that starts over or is somewhere else is a new flame in
+// the same memory, and gets a new ID.
+namespace {
+    struct Flame {
+        uint32_t id;
+        uint8_t stage;   // at +0x30, counts up over the flame's life
+        float x, y, z;   // at +0x10
+    };
+    std::unordered_map<uint32_t, Flame> flames;
+    uint32_t next_flame_id = 0;
+    uint32_t next_float_id = 0;
+    constexpr float kFlameMaxMove = 64.0f;
+}
+
+// func_8010BFDC, just before it loads the flame's matrix: the object in $s4.
+extern "C" void btx_interp_flame(uint8_t* rdram, uint32_t object) {
+    const uint8_t stage = (uint8_t)MEM_BU(0x30, kseg0(object));
+    const float x = read_float(rdram, object + 0x10), y = read_float(rdram, object + 0x14), z = read_float(rdram, object + 0x18);
+    auto [it, added] = flames.try_emplace(object);
+    Flame& flame = it->second;
+    const float dx = x - flame.x, dy = y - flame.y, dz = z - flame.z;
+    if (added || (stage < flame.stage) || (dx * dx + dy * dy + dz * dz > kFlameMaxMove * kFlameMaxMove)) {
+        // IDs of their own, apart from the sprites' and the pooled ones'.
+        flame.id = 0x30000000u | (next_flame_id++ & 0x0FFFFFFFu);
+    }
+    flame.stage = stage;
+    flame.x = x;
+    flame.y = y;
+    flame.z = z;
+    next_float_id = flame.id;
+}
+
 // Float matrix emitters, just before the gSPMatrix: the float matrix and the
 // Mtx made from it.
 extern "C" void btx_interp_float_matrix(uint8_t* rdram, uint32_t head_field, uint32_t source, uint32_t mtx) {
+    if (next_float_id != 0) {
+        write_group(rdram, list_index(head_field), next_float_id);
+        next_float_id = 0;
+        return;
+    }
     write_group(rdram, list_index(head_field), id_for_float_matrix(source, mtx));
 }
 
@@ -250,8 +298,16 @@ extern "C" void btx_interp_float_matrix(uint8_t* rdram, uint32_t head_field, uin
 // has the sprite's world position (floats at +0x4/+0x8/+0xC): a sprite is
 // paired with the one from last frame closest to where that one was heading
 // (unaffected by the camera), and keeps its ID. New sprites get new IDs.
+//
+// Fireballs flying apart from an explosion can be nearer to where another one
+// was heading than to their own, and swapped places. So a sprite is known by
+// the game object that queued it, where that's known: the object, the place
+// in the code that queued it (one object can queue several kinds) and which
+// of the sprites queued there it is. Position only decides for the rest, and
+// whether the object's memory now holds another effect somewhere else.
 namespace {
     struct Sprite {
+        uint64_t owner;   // 0: not known
         float x, y, z;
         float vx, vy, vz; // movement over the last frame (0 for a new one)
         bool tracked;     // paired with one last frame, so the velocity is known
@@ -261,6 +317,9 @@ namespace {
     std::vector<Sprite> sprites_now, sprites_last;
     uint32_t next_sprite_id = 0;
     uint32_t next_ready_id = 0;
+    std::unordered_map<uint32_t, uint64_t> node_owners;    // queued node -> its sprite's owner
+    std::unordered_map<uint64_t, uint32_t> owner_sprites;  // sprites queued so far this frame
+    uint64_t queuing_owner = 0;
 
     // How far a sprite may be from where it was heading (its last position
     // plus its last movement) and still be the same one. Smoke drifts a few
@@ -268,13 +327,10 @@ namespace {
     // steadily. A sprite seen once has no velocity yet: it gets twice the
     // room.
     constexpr float kSpriteMaxMiss = 64.0f;
-
-    float read_float(uint8_t* rdram, uint32_t address) {
-        const int32_t word = MEM_W(0, kseg0(address));
-        float value;
-        std::memcpy(&value, &word, sizeof(value));
-        return value;
-    }
+    // The same object's: only to notice its memory was used again for another
+    // effect. RT64 itself doesn't interpolate a move of more than this.
+    constexpr float kOwnedSpriteMaxMiss = 256.0f;
+    constexpr uint32_t kFirstEffectNode = 0x801C0BC0;
 
     void next_sprite_generation() {
         sprites_last.swap(sprites_now);
@@ -285,26 +341,44 @@ namespace {
     }
 }
 
+// func_800830DC and func_80084F90, at their start: the object in $s2 and who called.
+extern "C" void btx_interp_effect_owner(uint32_t object, uint32_t caller) {
+    // Objects are in RDRAM (KSEG0), and so is the code: 23 bits of each tell them apart.
+    queuing_owner = (1ull << 63) | ((uint64_t)(object & 0x7FFFFF) << 32) | ((uint64_t)(caller & 0x7FFFFF) << 9);
+}
+
+// func_80080910, when it has a node for the sprite.
+extern "C" void btx_interp_effect_queued(uint32_t node) {
+    if (node == kFirstEffectNode) {
+        // The game starts over with the first node every frame.
+        node_owners.clear();
+        owner_sprites.clear();
+    }
+    node_owners[node] = (queuing_owner != 0) ? (queuing_owner | (owner_sprites[queuing_owner]++ & 0x1FF)) : 0;
+}
+
 // func_80080C60, just before its gSPMatrix: the sprite's list node in $s1.
 extern "C" void btx_interp_effect_sprite(uint8_t* rdram, uint32_t node) {
     const float x = read_float(rdram, node + 0x4);
     const float y = read_float(rdram, node + 0x8);
     const float z = read_float(rdram, node + 0xC);
+    const auto known = node_owners.find(node);
+    const uint64_t owner = (known != node_owners.end()) ? known->second : 0;
     Sprite* best = nullptr;
     float best_distance = 0.0f;
     for (Sprite& sprite : sprites_last) {
-        if (sprite.claimed) {
+        if (sprite.claimed || sprite.owner != owner) {
             continue;
         }
         const float dx = sprite.x + sprite.vx - x, dy = sprite.y + sprite.vy - y, dz = sprite.z + sprite.vz - z;
         const float distance = dx * dx + dy * dy + dz * dz;
-        const float room = sprite.tracked ? kSpriteMaxMiss : 2.0f * kSpriteMaxMiss;
+        const float room = (owner != 0) ? kOwnedSpriteMaxMiss : (sprite.tracked ? kSpriteMaxMiss : 2.0f * kSpriteMaxMiss);
         if ((distance <= room * room) && ((best == nullptr) || (distance < best_distance))) {
             best = &sprite;
             best_distance = distance;
         }
     }
-    Sprite sprite{ x, y, z, 0.0f, 0.0f, 0.0f, false, 0, false };
+    Sprite sprite{ owner, x, y, z, 0.0f, 0.0f, 0.0f, false, 0, false };
     if (best != nullptr) {
         best->claimed = true;
         sprite.id = best->id;
