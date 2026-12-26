@@ -1,6 +1,6 @@
 # Android port: plan
 
-Status: step 1 (the build) in progress, 2026-12-22. Nothing has run on a device yet.
+Status: runs on the Retroid Pocket 6 (2026-12-26, STATUS.md round 44); looking at its performance.
 
 ## Decisions
 

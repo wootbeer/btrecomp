@@ -11,7 +11,7 @@
 //
 // Also, every 10 seconds of play, one log line with the frames per second, the longest gap between
 // two frames and how many took over 50 ms, and one with the busiest threads, so players' shared
-// logs show how fast a phone runs the game.
+// logs show how fast a phone runs the game. The graphics settings are logged when they change.
 //
 // Called once per game frame, at the start of its display list (btx_interp_frame_base,
 // src/game/interpolation_ids.cpp). Nothing on other platforms.
@@ -24,6 +24,8 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+
+#include "librecomp/game.hpp"
 
 #if defined(__ANDROID__)
 #include <dirent.h>
@@ -109,6 +111,27 @@ namespace {
             text += item;
         }
         return text.empty() ? "none over 5%" : text;
+    }
+
+    // The saved graphics settings, on one line, when they changed since the last call: the timings in
+    // a shared log mean little without them.
+    void log_graphics_settings() {
+        static std::string last;
+        FILE* f = std::fopen((recomp::get_config_path() / "graphics.json").string().c_str(), "r");
+        if (f == nullptr) {
+            return;
+        }
+        std::string text;
+        for (int c = std::fgetc(f); c != EOF && text.size() < 2000; c = std::fgetc(f)) {
+            if (c != '\n' && c != '\r' && c != ' ' && c != '"') {
+                text += (char)c;
+            }
+        }
+        std::fclose(f);
+        if (text != last) {
+            std::printf("[BTX] graphics settings: %s\n", text.c_str());
+            last = std::move(text);
+        }
     }
 
     // --- Performance Hint API (ADPF), looked up at run time: it's Android 13+ (API 33), and
@@ -322,6 +345,7 @@ extern "C" void btx_perf_frame() {
 
     const double window_s = std::chrono::duration<double>(now - window_start).count();
     if (window_s >= 10.0) {
+        log_graphics_settings();
         std::printf("[BTX] frame rate: %.1f fps over %.0f s, longest frame %.0f ms, %d over 50 ms\n",
             frames / window_s, window_s, longest_ms, slow);
         const std::vector<ThreadUse> use = thread_use(window_s);

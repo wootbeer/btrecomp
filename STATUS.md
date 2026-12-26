@@ -7,6 +7,24 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-26, round 44: Android on the Retroid Pocket 6; graphics settings in the log
+
+First device run (Snapdragon 8 Gen 2, Adreno 740, driver 0x802a4035, Android 13): the game runs,
+no crash; built-in and Xbox controllers; the pipeline cache and performance hints work. The owner
+finds the performance could be better. From the shared log:
+
+- The game holds 30 fps (its own rate), no thread over 12% of a core.
+- With Framerate on Display the renderer wants a frame every 8.3 ms (120 Hz). It took 11-24 ms for
+  long stretches (GPU 7-24 ms), so in-between frames were dropped; later in the same run 8.3 ms
+  (GPU 3 ms), after a setting changed that makes RT64 queue its shaders again.
+- The renderer waits for the GPU before the next frame, so CPU and GPU time add up.
+
+The log didn't say which settings each stretch had: `src/game/perf.cpp` now logs graphics.json
+when it changes (checked on Linux). Next: the owner's log with it, to see what costs the most.
+
+Rounds 42 and 43 on Windows (owner): Install Mods, the texture packs and the Japanese file name
+work, with test packs made here.
+
 ## 2026-12-24, round 43: the mod installer stays in the mods folder (from millianhero)
 
 - **Security:** recompui's installer joined a zip entry's full name to the mods folder, so a zip
