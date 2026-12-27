@@ -39,7 +39,7 @@ Released up to 0.1.7; see CHANGELOG.md for what each version added.
 
 ## Next
 
-- Android: runs well on one device, a Retroid Pocket 6 (`android/README.md`); not released.
+- Android: released with 0.1.7, tested on one device, a Retroid Pocket 6 (`android/README.md`).
   Needs other phones, above all Mali and older Adreno ones.
 - Widescreen for the 4-player quadrants (off-centre projections per
   quadrant, the culling, scissors and each player's HUD moved).

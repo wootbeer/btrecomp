@@ -1,6 +1,6 @@
 # Android build
 
-Work in progress (see [PLAN.md](PLAN.md)). The app is SDL's `SDLActivity` hosting the game,
+Released since 0.1.7 (notes on how it was made: [PLAN.md](PLAN.md)). The app is SDL's `SDLActivity` hosting the game,
 built by Android Studio from the repo-root `CMakeLists.txt` as `libmain.so`. Like the
 Windows and Linux releases, the APK carries the compiled game code but no ROM: the build
 fails if a file in it is named or headed like an N64 ROM.
@@ -68,6 +68,11 @@ signed with the same key and have a higher `versionCode` (`app/build.gradle.kts`
 `versionName` the same as the PC release's tag). Copy `keystore.properties.example` to
 `keystore.properties` and fill it in (gitignored); then `.\gradlew assembleRelease` in
 `android/` makes `app/build/outputs/apk/release/BattleTanxRecompiled-<version>-android.apk`.
+
+Without `keystore.properties` that APK is unsigned (and can't be installed) until it's signed with
+`apksigner` from the SDK's `build-tools`:
+
+    apksigner sign --ks <key.jks> --out <signed.apk> <unsigned.apk>
 
 ## Layout
 

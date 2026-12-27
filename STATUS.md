@@ -9,9 +9,10 @@ engine). PROGRESS.md has the short version.
 
 ## 2026-12-26: 0.1.7
 
-Release 0.1.7 (PC only): rounds 42, 43, 47 and 48 (.rtz packs, the mod installer, flames and
-fireballs), the crash reports, and a check of everything since 0.1.6. The Android port is in the
-source but not released: tested on one device.
+Release 0.1.7, the first with an Android APK: rounds 39 to 48 (.rtz packs, the mod installer, flames and
+fireballs), the crash reports, and a check of everything since 0.1.6. The Android app is tested on
+one device, the Retroid Pocket 6. Its release APK is built here unsigned and signed by the owner,
+whose key never leaves their PC.
 
 The check found two of the same fault, fixed: `path::string()` throws on Windows for names outside
 the system's code page, in the mod installer's error messages (`lib-patches/RecompFrontend/0018`)

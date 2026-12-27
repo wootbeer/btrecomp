@@ -1,6 +1,6 @@
 # Android port: plan
 
-Status: runs on the Retroid Pocket 6 (2026-12-26, STATUS.md round 44); looking at its performance.
+Status: released with 0.1.7 (2026-12-26). Runs well on the Retroid Pocket 6, the only device tried.
 
 ## Decisions
 

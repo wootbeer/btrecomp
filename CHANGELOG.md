@@ -4,6 +4,11 @@
 
 ## [0.1.7 (12-26-2026)]
 
+### Added
+- Android version (early): Android 9 or newer, 64-bit ARM, with Vulkan. Made
+  for handhelds with a controller, with touch controls too. The app asks for
+  your ROM the first time. Tested on a Retroid Pocket 6
+
 ### Security
 - Installing a mod from a zip could write files outside the mods folder if
   the zip was made to do so. Files now always go in the mods folder
