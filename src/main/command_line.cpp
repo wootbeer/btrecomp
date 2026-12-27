@@ -347,7 +347,7 @@ std::filesystem::path btx::cli::choose_data_folder(const Options& options) {
         }
         else if (options.portable && !std::filesystem::exists(game_dir / "portable.txt", ec)) {
             if (!write_portable_txt(game_dir)) {
-                fprintf(stderr, "Couldn't write portable.txt in %s; using the user folder.\n", game_dir.string().c_str());
+                fprintf(stderr, "Couldn't write portable.txt in %s; using the user folder.\n", (const char*)game_dir.u8string().c_str());
             }
         }
         if (std::filesystem::exists(game_dir / "portable.txt", ec)) {

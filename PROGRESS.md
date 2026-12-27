@@ -9,7 +9,7 @@ and leave the game's own behaviour, look and balance alone.
 
 ## Working
 
-Released up to 0.1.6; see CHANGELOG.md for what each version added.
+Released up to 0.1.7; see CHANGELOG.md for what each version added.
 
 - **The game**: menus, the campaign, Controller Pak saves, and local
   multiplayer for up to 4 players (4-player matches tested several rounds
@@ -39,8 +39,8 @@ Released up to 0.1.6; see CHANGELOG.md for what each version added.
 
 ## Next
 
-- Android: the debug APK builds (`android/`, step 1 of `android/PLAN.md`); first device runs
-  next.
+- Android: runs well on one device, a Retroid Pocket 6 (`android/README.md`); not released.
+  Needs other phones, above all Mali and older Adreno ones.
 - Widescreen for the 4-player quadrants (off-centre projections per
   quadrant, the culling, scissors and each player's HUD moved).
 - Keep playing through the campaign and fix what turns up.

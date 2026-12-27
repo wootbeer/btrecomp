@@ -48,8 +48,8 @@ android {
         minSdk = 28
         targetSdk = 35
         // The same version name as the PC release it matches; versionCode always goes up.
-        versionCode = 1
-        versionName = "0.1.6"
+        versionCode = 2
+        versionName = "0.1.7"
 
         ndk {
             abiFilters += "arm64-v8a"

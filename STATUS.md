@@ -7,6 +7,22 @@ engine). PROGRESS.md has the short version.
 
 # Log
 
+## 2026-12-26: 0.1.7
+
+Release 0.1.7 (PC only): rounds 42, 43, 47 and 48 (.rtz packs, the mod installer, flames and
+fireballs), the crash reports, and a check of everything since 0.1.6. The Android port is in the
+source but not released: tested on one device.
+
+The check found two of the same fault, fixed: `path::string()` throws on Windows for names outside
+the system's code page, in the mod installer's error messages (`lib-patches/RecompFrontend/0018`)
+and in the "couldn't write portable.txt" message (`command_line.cpp`). Not tried on Windows.
+
+Checked with the packaged Linux build: the installer's zips from round 43 (same results) and broken
+mods with Japanese names; shooting walls and tanks exploding; .rtz packs off, on and reordered; a
+first start with no settings; a crash report from an abort.
+
+Known, left alone: plume 0003 (Vulkan memory model) isn't needed here, but does no harm.
+
 ## 2026-12-26, round 48: the flames for real (the camera's tag replaced theirs); timing experiment dropped
 
 **Flames.** Owner, with round 47's build: the flames on walls still swap; the rest looks good.

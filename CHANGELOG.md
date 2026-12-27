@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.7 (12-26-2026)]
+
 ### Security
 - Installing a mod from a zip could write files outside the mods folder if
   the zip was made to do so. Files now always go in the mods folder
@@ -11,9 +13,16 @@
   fireballs flying out of an explosion no longer get mixed up with each
   other, with Framerate above Original
 - Mods inside a folder in a zip can be installed
+- A broken mod with a name Windows can't show in your language (Japanese on
+  an English PC, for example) gives an error message instead of closing the
+  game
 - RT64 texture packs (`.rtz`) load. They could be installed from the Mods
   tab, but were then skipped and never listed. They can be turned on and off
   and dragged into another order while the game runs; the higher one wins
+
+### Changed
+- Crash reports name your graphics card and driver, and on Linux list more
+  of what the game was doing
 
 ## [0.1.6 (12-11-2026)]
 

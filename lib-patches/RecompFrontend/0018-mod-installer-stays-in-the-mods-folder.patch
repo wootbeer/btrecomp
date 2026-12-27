@@ -4,6 +4,9 @@ A zip entry's full name was joined to the mods folder, so "../../x.dll" or an ab
 written outside it. Only the name after the last "/", "\" or ":" is used now; folders and macOS's
 "._" files are skipped, and a second file of the same name (upper or lower case) is refused.
 
+Its messages also give file names in UTF-8: on Windows string() throws for a name outside the
+system's code page, so an error about such a file closed the game instead of being shown.
+
 --- a/recompui/src/composites/ui_mod_installer.cpp
 +++ b/recompui/src/composites/ui_mod_installer.cpp
 @@ -1,3 +1,5 @@
@@ -12,7 +15,44 @@ written outside it. Only the name after the last "/", "\" or ":" is used now; fo
  #include "ui_mod_installer.h"
  
  #include "librecomp/mods.hpp"
-@@ -99,6 +101,32 @@
+@@ -8,6 +10,12 @@ namespace recompui {
+     static const std::u8string OldExtension = u8".old";
+     static const std::u8string NewExtension = u8".new";
+ 
++    // A path for a message, in UTF-8. On Windows, string() throws for names outside the system's code page.
++    static std::string to_utf8(const std::filesystem::path &path) {
++        const std::u8string text = path.u8string();
++        return std::string(text.begin(), text.end());
++    }
++
+     static bool is_dynamic_lib(const std::filesystem::path &file_path) {
+ #if defined(_WIN32)
+         return file_path.extension() == ".dll";
+@@ -63,7 +71,7 @@ namespace recompui {
+ 
+         if (recomp::mods::is_mod_deprecated(installation.mod_id, installation.mod_version)) {
+             recomp::mods::DeprecationStatus deprecation_status = recomp::mods::get_mod_deprecation_status(installation.mod_id);
+-            result.error_messages.emplace_back("Ignoring " + file_path.filename().string() + " for installation. " + recomp::mods::deprecation_status_to_message(deprecation_status));
++            result.error_messages.emplace_back("Ignoring " + to_utf8(file_path.filename()) + " for installation. " + recomp::mods::deprecation_status_to_message(deprecation_status));
+             return;
+         }
+ 
+@@ -71,12 +79,12 @@ namespace recompui {
+         if (exists) {
+             std::filesystem::copy(file_path, target_write_path, ec);
+             if (ec) {
+-                result.error_messages.emplace_back("Unable to install " + file_path.filename().string() + " to mod directory.");
++                result.error_messages.emplace_back("Unable to install " + to_utf8(file_path.filename()) + " to mod directory.");
+                 return;
+             }
+         }
+         else {
+-            result.error_messages.emplace_back(file_path.string() + " is not a mod.");
++            result.error_messages.emplace_back(to_utf8(file_path) + " is not a mod.");
+             std::filesystem::remove(target_write_path, ec);
+             return;
+         }
+@@ -99,6 +107,32 @@ namespace recompui {
          result.pending_installations.emplace_back(installation);
      }
  
@@ -45,7 +85,7 @@ written outside it. Only the name after the last "/", "\" or ":" is used now; fo
      void start_package_mod_installation(const std::filesystem::path &path, recomp::mods::ZipModFileHandle &file_handle, std::function<void(std::filesystem::path, size_t, size_t)> progress_callback, ModInstaller::Result &result) {
          std::error_code ec;
          char filename[1024];
-@@ -114,7 +142,20 @@
+@@ -114,7 +148,20 @@ namespace recompui {
                  continue;
              }
  
@@ -67,3 +107,105 @@ written outside it. Only the name after the last "/", "\" or ":" is used now; fo
              if ((target_path.extension() == ".rtz") || (target_path.extension() == ".nrm")) {
                  found_mod = true;
                  ModInstaller::Installation installation;
+@@ -128,14 +175,14 @@ namespace recompui {
+                 if (!mz_zip_reader_extract_to_callback(zip_archive, i, &zip_write_func, &output_stream, 0)) {
+                     output_stream.close();
+                     std::filesystem::remove(target_write_path, ec);
+-                    result.error_messages.emplace_back("Failed to install " + path.filename().string() + " to mod directory.");
++                    result.error_messages.emplace_back("Failed to install " + to_utf8(path.filename()) + " to mod directory.");
+                     continue;
+                 }
+ 
+                 output_stream.close();
+                 if (output_stream.bad()) {
+                     std::filesystem::remove(target_write_path, ec);
+-                    result.error_messages.emplace_back("Failed to install " + path.filename().string() + " to mod directory.");
++                    result.error_messages.emplace_back("Failed to install " + to_utf8(path.filename()) + " to mod directory.");
+                     continue;
+                 }
+ 
+@@ -143,7 +190,7 @@ namespace recompui {
+                 recomp::mods::ModOpenError open_error;
+                 std::unique_ptr<recomp::mods::ZipModFileHandle> extracted_file_handle = std::make_unique<recomp::mods::ZipModFileHandle>(target_write_path, open_error);
+                 if (open_error != recomp::mods::ModOpenError::Good) {
+-                    result.error_messages.emplace_back("Invalid mod (" + target_path.filename().string() + ") in " + path.filename().string() + ".");
++                    result.error_messages.emplace_back("Invalid mod (" + to_utf8(target_path.filename()) + ") in " + to_utf8(path.filename()) + ".");
+                     extracted_file_handle.reset();
+                     std::filesystem::remove(target_write_path, ec);
+                     continue;
+@@ -181,12 +228,12 @@ namespace recompui {
+                 bool skip_mod = false;
+                 if (recomp::mods::is_mod_deprecated(installation.mod_id, installation.mod_version)) {
+                     recomp::mods::DeprecationStatus deprecation_status = recomp::mods::get_mod_deprecation_status(installation.mod_id);
+-                    result.error_messages.emplace_back("Ignoring " + target_path.filename().string() + " for installation. " + recomp::mods::deprecation_status_to_message(deprecation_status));
++                    result.error_messages.emplace_back("Ignoring " + to_utf8(target_path.filename()) + " for installation. " + recomp::mods::deprecation_status_to_message(deprecation_status));
+                     skip_mod = true;
+                 }
+ 
+                 if (!exists) {
+-                    result.error_messages.emplace_back("Invalid mod (" + target_path.filename().string() + ") in " + path.filename().string() + ".");
++                    result.error_messages.emplace_back("Invalid mod (" + to_utf8(target_path.filename()) + ") in " + to_utf8(path.filename()) + ".");
+                     skip_mod = true;
+                 }
+ 
+@@ -223,21 +270,21 @@ namespace recompui {
+                 std::filesystem::path target_write_path = target_path.u8string() + NewExtension;
+                 std::ofstream output_stream(target_write_path, std::ios::binary);
+                 if (!output_stream.is_open()) {
+-                    result.error_messages.emplace_back("Failed to install " + path.filename().string() + " to mod directory.");
++                    result.error_messages.emplace_back("Failed to install " + to_utf8(path.filename()) + " to mod directory.");
+                     continue;
+                 }
+ 
+                 if (!mz_zip_reader_extract_to_callback(zip_archive, i, &zip_write_func, &output_stream, 0)) {
+                     output_stream.close();
+                     std::filesystem::remove(target_write_path, ec);
+-                    result.error_messages.emplace_back("Failed to install " + path.filename().string() + " to mod directory.");
++                    result.error_messages.emplace_back("Failed to install " + to_utf8(path.filename()) + " to mod directory.");
+                     continue;
+                 }
+ 
+                 output_stream.close();
+                 if (output_stream.bad()) {
+                     std::filesystem::remove(target_write_path, ec);
+-                    result.error_messages.emplace_back("Failed to install " + path.filename().string() + " to mod directory.");
++                    result.error_messages.emplace_back("Failed to install " + to_utf8(path.filename()) + " to mod directory.");
+                     continue;
+                 }
+ 
+@@ -267,7 +314,7 @@ namespace recompui {
+         }
+ 
+         if (!found_mod) {
+-            result.error_messages.emplace_back("No mods found in " + path.filename().string() + ".");
++            result.error_messages.emplace_back("No mods found in " + to_utf8(path.filename()) + ".");
+         }
+     }
+ 
+@@ -283,7 +330,7 @@ namespace recompui {
+             if (ec) {
+                 // If it fails, remove the new path.
+                 std::filesystem::remove(new_path, ec);
+-                error_messages.emplace_back("Unable to rename " + path.filename().string() + ".");
++                error_messages.emplace_back("Unable to rename " + to_utf8(path.filename()) + ".");
+                 return;
+             }
+         }
+@@ -294,7 +341,7 @@ namespace recompui {
+             // If it fails, remove the new path and also restore the temporary old path to the current path.
+             std::filesystem::remove(new_path, ec);
+             std::filesystem::rename(old_path, path, ec);
+-            error_messages.emplace_back("Unable to rename " + path.filename().string() + ".");
++            error_messages.emplace_back("Unable to rename " + to_utf8(path.filename()) + ".");
+             return;
+         }
+ 
+@@ -316,7 +363,7 @@ namespace recompui {
+             recomp::mods::ModOpenError open_error;
+             recomp::mods::ZipModFileHandle file_handle(path, open_error);
+             if (open_error != recomp::mods::ModOpenError::Good) {
+-                result.error_messages.emplace_back(path.filename().string() + " is not a valid zip or mod.");
++                result.error_messages.emplace_back(to_utf8(path.filename()) + " is not a valid zip or mod.");
+                 continue;
+             }
+ 
