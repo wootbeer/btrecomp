@@ -12,7 +12,9 @@ engine). PROGRESS.md has the short version.
 Release 0.1.7, the first with an Android APK: rounds 39 to 48 (.rtz packs, the mod installer, flames and
 fireballs), the crash reports, and a check of everything since 0.1.6. The Android app is tested on
 one device, the Retroid Pocket 6. Its release APK is built here unsigned and signed by the owner,
-whose key never leaves their PC.
+whose key never leaves their PC. Published 2026-12-26 with the Windows, Linux and Android
+files. The APK's signing certificate, which every update must match: CN=BattleTanx Recompiled,
+SHA-256 6e7016231a631b0cd7bff6cb881852c2e0cff4b00c31a15454a3743ba4b924e4.
 
 The check found two of the same fault, fixed: `path::string()` throws on Windows for names outside
 the system's code page, in the mod installer's error messages (`lib-patches/RecompFrontend/0018`)
