@@ -28,6 +28,9 @@ Checked inside RT64 (temporary log of each transform's tag at its matrix load an
 The other wrong tags (284 in each run) were draws meant for automatic matching. Shared with PC.
 Btgarecomp's hooks may have the same mistake; not looked at.
 
+**Confirmed** on the Retroid (owner): the flames are fixed. No crash; steady 30 fps after the
+first 20 s, same settings as before (bloom Low, MSAA 2x).
+
 **Timing.** The Retroid's third log: 91.5% of the screen's frames shown the new way, 92.0% the old;
 94.2% and 95.4% even. No gain in three logs, so plume 0013, rt64 0027 and 0028 and the test option
 are removed (in Git before this round). What it did show, with steady play: about 6% of frames
